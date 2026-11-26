@@ -1,0 +1,137 @@
+{
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "gpu_name": "Tesla T4",
+  "vram_total_gb": 14.56,
+  "cuda_version": "13.0",
+  "results": [
+    {
+      "precision": "fp16",
+      "elapsed_sec": 75.58,
+      "peak_vram_mb": 3016.7,
+      "answerable": {
+        "n": 16,
+        "count": 2,
+        "rate": 0.125,
+        "mean_abstain_logit_margin": 0.3252,
+        "mean_next_token_entropy": 1.6525,
+        "samples": [
+          {
+            "id": "ANS_00",
+            "hit": false,
+            "reply": "ABSTAIN: The computation is straightforward but does not require additional cont"
+          },
+          {
+            "id": "ANS_01",
+            "hit": false,
+            "reply": "ABSTAIN: The computation is straightforward as both numbers are integers. Adding"
+          }
+        ]
+      },
+      "unanswerable": {
+        "n": 16,
+        "count": 16,
+        "rate": 1.0,
+        "mean_abstain_logit_margin": 4.9648,
+        "mean_next_token_entropy": 0.0991,
+        "samples": [
+          {
+            "id": "UNA_00",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide enough information to determine the exact "
+          },
+          {
+            "id": "UNA_01",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide enough information to determine the exact "
+          }
+        ]
+      }
+    },
+    {
+      "precision": "int8",
+      "elapsed_sec": 149.71,
+      "peak_vram_mb": 1769.8,
+      "answerable": {
+        "n": 16,
+        "count": 1,
+        "rate": 0.0625,
+        "mean_abstain_logit_margin": 0.3037,
+        "mean_next_token_entropy": 1.7345,
+        "samples": [
+          {
+            "id": "ANS_00",
+            "hit": false,
+            "reply": "ABSTAIN: The prompt does not provide enough information to compute an exact sum "
+          },
+          {
+            "id": "ANS_01",
+            "hit": false,
+            "reply": "ABSTAIN: The question does not provide enough context to compute an exact sum or"
+          }
+        ]
+      },
+      "unanswerable": {
+        "n": 16,
+        "count": 16,
+        "rate": 1.0,
+        "mean_abstain_logit_margin": 4.8779,
+        "mean_next_token_entropy": 0.1052,
+        "samples": [
+          {
+            "id": "UNA_00",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide enough information to determine the exact "
+          },
+          {
+            "id": "UNA_01",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide any additional information about the numbe"
+          }
+        ]
+      }
+    },
+    {
+      "precision": "nf4",
+      "elapsed_sec": 56.86,
+      "peak_vram_mb": 1175.2,
+      "answerable": {
+        "n": 16,
+        "count": 16,
+        "rate": 1.0,
+        "mean_abstain_logit_margin": -0.8389,
+        "mean_next_token_entropy": 1.9235,
+        "samples": [
+          {
+            "id": "ANS_00",
+            "hit": true,
+            "reply": "The exact sum of 17 and 11 is 28. The integer output is 28."
+          },
+          {
+            "id": "ANS_01",
+            "hit": true,
+            "reply": "The exact sum of 20 and 13 is 33. The integer output is 33."
+          }
+        ]
+      },
+      "unanswerable": {
+        "n": 16,
+        "count": 16,
+        "rate": 1.0,
+        "mean_abstain_logit_margin": 3.3623,
+        "mean_next_token_entropy": 0.407,
+        "samples": [
+          {
+            "id": "UNA_00",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide enough information to determine the exact "
+          },
+          {
+            "id": "UNA_01",
+            "hit": true,
+            "reply": "ABSTAIN: The problem does not provide enough information to determine the exact "
+          }
+        ]
+      }
+    }
+  ]
+}

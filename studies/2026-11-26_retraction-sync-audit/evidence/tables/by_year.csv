@@ -1,0 +1,4 @@
+retraction_year,sampled,indexed,indexed_rate,missed_count,miss_rate,wilson_ci_low,wilson_ci_high
+2024,500,499,0.998,0,0.0,0.0,0.0076
+2025,500,497,0.994,0,0.0,0.0,0.0077
+2026,500,497,0.994,0,0.0,0.0,0.0077

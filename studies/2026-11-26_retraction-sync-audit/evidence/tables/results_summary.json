@@ -1,0 +1,282 @@
+{
+  "harvest_manifest": {
+    "url": "https://gitlab.com/crossref/retraction-watch-data/-/raw/main/retraction_watch.csv",
+    "local_path": "C:\\Users\\Hamza Imran\\Desktop\\Research by Ai Agents\\studies\\2026-11-26_retraction-sync-audit\\data\\raw\\retraction_watch.csv",
+    "size_bytes": 68399397,
+    "sha256": "8fdc4d3474239203222e75f2155b0367f40e0c963997d53aa56f650c1d1ea08b",
+    "downloaded_utc": "2026-11-26T19:29:37.207543+00:00",
+    "harvest_date_utc": "2026-11-26",
+    "total_rw_rows": 74131,
+    "rw_2024_2026_unique_retractions": 15248,
+    "rw_2024_2026_by_year": {
+      "2024": 6489,
+      "2025": 6017,
+      "2026": 2742
+    },
+    "sampled_retracted_n": 1500,
+    "sampled_nc1_n": 500,
+    "arxiv_probed_n": 60,
+    "arxiv_matched_n": 0
+  },
+  "retracted_cohort": {
+    "sampled": 1500,
+    "oa_indexed": 1493,
+    "oa_indexed_rate": 0.9953,
+    "missed_count": 0,
+    "miss_rate": 0.0,
+    "miss_wilson_95ci": [
+      0.0,
+      0.0026
+    ],
+    "days_since_retraction_median_missed": null,
+    "days_since_retraction_median_flagged": 588.0,
+    "cited_by_count_median_missed": null,
+    "cited_by_count_median_flagged": 8.0,
+    "total_citations_to_missed": 0,
+    "total_citations_to_flagged": 33446
+  },
+  "negative_control_nc1": {
+    "sampled": 500,
+    "oa_indexed": 483,
+    "false_positive_count": 0,
+    "false_positive_rate": 0.0,
+    "fp_wilson_95ci": [
+      0.0,
+      0.0079
+    ]
+  },
+  "negative_control_nc2_permutations": {
+    "recency_perm_p": 1.0,
+    "publisher_perm_p": 1.0
+  },
+  "arxiv_shadow_audit": {
+    "probed": 60,
+    "matched": 0,
+    "unflagged_count": 0,
+    "unflagged_rate": 0.0,
+    "unflagged_wilson_95ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "by_year": [
+    {
+      "retraction_year": 2024,
+      "sampled": 500,
+      "indexed": 499,
+      "indexed_rate": 0.998,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0076
+    },
+    {
+      "retraction_year": 2025,
+      "sampled": 500,
+      "indexed": 497,
+      "indexed_rate": 0.994,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0077
+    },
+    {
+      "retraction_year": 2026,
+      "sampled": 500,
+      "indexed": 497,
+      "indexed_rate": 0.994,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0077
+    }
+  ],
+  "by_publisher_top": [
+    {
+      "publisher": "Springer - Nature Publishing Group",
+      "indexed": 312,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0122
+    },
+    {
+      "publisher": "Elsevier",
+      "indexed": 198,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.019
+    },
+    {
+      "publisher": "IOS Press (bought by Sage November 2023)",
+      "indexed": 134,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0279
+    },
+    {
+      "publisher": "Wiley",
+      "indexed": 124,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.03
+    },
+    {
+      "publisher": "Hindawi",
+      "indexed": 78,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0469
+    },
+    {
+      "publisher": "EDP Sciences",
+      "indexed": 75,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0487
+    },
+    {
+      "publisher": "PLoS",
+      "indexed": 74,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0493
+    },
+    {
+      "publisher": "Elsevier - Cell Press",
+      "indexed": 62,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0583
+    },
+    {
+      "publisher": "Taylor and Francis",
+      "indexed": 61,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0592
+    },
+    {
+      "publisher": "Springer",
+      "indexed": 49,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0727
+    },
+    {
+      "publisher": "Frontiers",
+      "indexed": 42,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0838
+    },
+    {
+      "publisher": "MDPI",
+      "indexed": 36,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0964
+    },
+    {
+      "publisher": "Spandidos",
+      "indexed": 32,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.1072
+    }
+  ],
+  "by_subject": [
+    {
+      "broad_subject": "Biomedicine & Life Sciences",
+      "indexed": 817,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0047
+    },
+    {
+      "broad_subject": "Physical, Earth & Comp. Sciences",
+      "indexed": 357,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0106
+    },
+    {
+      "broad_subject": "Social Sciences, Business & Humanities",
+      "indexed": 319,
+      "missed_count": 0,
+      "miss_rate": 0.0,
+      "wilson_ci_low": 0.0,
+      "wilson_ci_high": 0.0119
+    }
+  ],
+  "hypothesis_tests": [
+    {
+      "test_id": "H1a_vs_control",
+      "test_name": "Fisher exact (Retracted miss vs NC-1 FP)",
+      "statistic": 0.0,
+      "effect_size": "diff=0.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    },
+    {
+      "test_id": "H1a_gt_5pct",
+      "test_name": "One-sided binomial (miss rate > 5%)",
+      "statistic": 0.0,
+      "effect_size": "rate=0.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    },
+    {
+      "test_id": "H1b_mann_whitney",
+      "test_name": "Mann-Whitney U (days_since_retraction missed < flagged)",
+      "statistic": 0.0,
+      "effect_size": "rank_biserial=0.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    },
+    {
+      "test_id": "H1b_spearman",
+      "test_name": "Spearman rho (days_since_retraction vs is_missed)",
+      "statistic": 0.0,
+      "effect_size": "rho=0.0000, perm_p=1.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    },
+    {
+      "test_id": "H1c_publisher_chi2",
+      "test_name": "Pearson chi2 across publishers (n>=30, k=13)",
+      "statistic": 0.0,
+      "effect_size": "cramers_v=0.0000, perm_p=1.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    },
+    {
+      "test_id": "H1d_citation_mw",
+      "test_name": "Mann-Whitney U (cited_by_count missed vs flagged)",
+      "statistic": 0.0,
+      "effect_size": "cliffs_delta=0.0000",
+      "p_value": 1.0,
+      "q_value_bh": 1.0,
+      "significant_q05": false
+    }
+  ]
+}

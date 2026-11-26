@@ -1,0 +1,134 @@
+{
+  "k_factor": 32.0,
+  "initial_elo": 1200.0,
+  "standings": [
+    {
+      "id": "G1",
+      "title": "Quantization-Induced Epistemic Abstention Collapse in Open-Weight LLMs (FP16 vs. INT8 vs. NF4)",
+      "slug": "quantization-abstention-collapse",
+      "elo": 1258.41
+    },
+    {
+      "id": "G3",
+      "title": "Goodhart Out-of-Distribution Collapse in Autonomous Single-Metric Optimization Ratchets",
+      "slug": "ratchet-ood-goodhart-collapse",
+      "elo": 1202.42
+    },
+    {
+      "id": "G2",
+      "title": "ESM-2 Protein Embedding Drift vs. Sequence Identity for Predicting ChEMBL 37 Activity Cliffs & Low-pLDDT Dark-Target Variance",
+      "slug": "esm2-dark-target-cliffs",
+      "elo": 1139.17
+    }
+  ],
+  "matches": [
+    {
+      "candidate_A": "G1",
+      "candidate_B": "G2",
+      "judge_status": "ok",
+      "duration_sec": 47.031,
+      "verdict": {
+        "winner": "A",
+        "margin": "decisive",
+        "key_strength_winner": "Clean within-model paired dissociation design (holding answerable accuracy within <3 pp while testing >10 pp abstention F1 collapse on matched templates across FP16/INT8/NF4) that directly isolates weight-quantization tail-logit distortion, runs end-to-end on a single Colab T4, and cleanly separates itself from KV-compression and fine-tuning abstention prior art.",
+        "fatal_flaw_loser": "Candidate B suffers from metric-target incoherence (claiming AUROC lift on continuous bioactivity variance without defining a binary regime threshold), conventional additive framing ('PLM embeddings beat sequence identity', already covered by its 2026 kinase representation benchmark), ungrounded 'AlphaFold v6' versioning alongside Astrophysics 'Dark Energy' prior-art contamination, and a non-falsifying pilot that only checks embedding norms and latency.",
+        "proposed_evolution": "Strengthen Candidate A by adding newly constructed, contamination-free counterfactual/false-premise prompt pairs alongside logit-entropy and abstention-token margin tracking across quantization bit-widths (FP16, INT8, NF4, AWQ/GPTQ) to prove whether collapse stems from rounding-induced logit flattening or calibration shift recoverable via temperature scaling."
+      },
+      "elo_after": {
+        "G1": 1216.0,
+        "G2": 1184.0,
+        "G3": 1200.0
+      }
+    },
+    {
+      "candidate_A": "G2",
+      "candidate_B": "G1",
+      "judge_status": "ok",
+      "duration_sec": 52.953,
+      "verdict": {
+        "winner": "B",
+        "margin": "decisive",
+        "key_strength_winner": "Clean within-model causal design (FP16 vs. INT8 vs. NF4) with a sharp, falsifiable dissociation criterion (>10 pp abstention F1 drop on template-matched unanswerables alongside <3 pp answerable accuracy drift) and coherent prior-art grounding.",
+        "fatal_flaw_loser": "Internal construct-metric mismatch (framing the target as continuous bioactivity variance and activity cliffs while specifying AUROC lift) paired with unvetted keyword-collision prior art from cosmology (Dark Energy Survey, LSST) and direct overlap with existing 2026 PLM bioactivity benchmarks.",
+        "proposed_evolution": "Upgrade Candidate B by adding synthetic, procedurally generated false-premise and entity-swapped unanswerable pairs to guarantee zero pretraining contamination, and log pre-softmax logit margins and token-level KL divergence between FP16 and NF4 on abstention versus answer tokens to prove the tail-margin compression mechanism."
+      },
+      "elo_after": {
+        "G1": 1230.53,
+        "G2": 1169.47,
+        "G3": 1200.0
+      }
+    },
+    {
+      "candidate_A": "G1",
+      "candidate_B": "G3",
+      "judge_status": "ok",
+      "duration_sec": 30.437,
+      "verdict": {
+        "winner": "A",
+        "margin": "decisive",
+        "key_strength_winner": "Crisp causal isolation of weight quantization (FP16 vs. INT8 vs. NF4) with a quantitative asymmetric threshold (>10 pp abstention F1 drop vs. <3 pp answerable accuracy shift), strong template-matched negative controls, inference-only T4 tractability, and high deployment relevance distinct from KV-cache or fine-tuning abstention studies.",
+        "fatal_flaw_loser": "Conflates autonomous agentic ratchets with textbook adaptive holdout overfitting (Dwork et al.) on toy CIFAR-10-C setups, exhibits weak prior-art grounding (citing tangential convex splitting papers), and faces severe compute-vs-realism tension running 30-50 ratchet steps across 5 seeds and multiple arms on a T4.",
+        "proposed_evolution": "Strengthen Candidate A against benchmark memorization/leakage by using procedurally generated synthetic entity pairs (matched answerable vs. unanswerable/false-premise counterfactuals), adding AWQ/GPTQ alongside bitsandbytes NF4 to test whether activation-aware quantization rescues abstention, and measuring pre-softmax logit entropy and abstention-token rank shifts to mechanistically prove the tail-margin compression hypothesis."
+      },
+      "elo_after": {
+        "G1": 1245.13,
+        "G2": 1169.47,
+        "G3": 1185.4
+      }
+    },
+    {
+      "candidate_A": "G3",
+      "candidate_B": "G1",
+      "judge_status": "ok",
+      "duration_sec": 29.156,
+      "verdict": {
+        "winner": "B",
+        "margin": "decisive",
+        "key_strength_winner": "Sharp double-dissociation hypothesis (<3 pp answerable shift vs. >10 pp abstention F1 collapse) with a tightly matched template-level negative control, deterministic inference-only tractability on a single T4/A100, and high practical impact for quantized LLM deployment.",
+        "fatal_flaw_loser": "Severe compute and confounding bottleneck: 30-50 ratchet steps across 3 arms and 5 seeds requires 450-750 training runs, suffers from LLM prior memorization of CIFAR-10/CIFAR-10-C regularizers, and largely rediscovers classical adaptive validation overfitting (Dwork et al., 2015) and 2026 RRSI findings.",
+        "proposed_evolution": "Strengthen Candidate B against pretraining data leakage by constructing novel, procedurally generated counterfactual/false-premise prompt pairs (rather than static public benchmarks like KnownUnknowns/SQuAD2.0), add AWQ/GPTQ alongside bitsandbytes NF4 to test whether activation-aware quantization rescues tail-logit margins, and log pre-softmax logit entropy shifts to prove the mechanistic link."
+      },
+      "elo_after": {
+        "G1": 1258.41,
+        "G2": 1169.47,
+        "G3": 1172.12
+      }
+    },
+    {
+      "candidate_A": "G2",
+      "candidate_B": "G3",
+      "judge_status": "ok",
+      "duration_sec": 51.391,
+      "verdict": {
+        "winner": "B",
+        "margin": "decisive",
+        "key_strength_winner": "Clean, scratch-trained experimental design with zero pretraining leakage, coherent metric-to-hypothesis alignment, an end-to-end 3-arm T4 pilot, and dual controls (clean ID held-out test accuracy plus compute-matched random search) that cleanly isolate sequential ratchet Goodharting on timely 2026 autonomous research harnesses.",
+        "fatal_flaw_loser": "Internal task-metric incoherence (conflating intramolecular ligand activity cliffs in the title with cross-target bioactivity variance in H1, and applying binary AUROC to continuous variance without a defined threshold), paired with incremental ESM-2 + pLDDT feature concatenation already crowded by 2025-2026 protein representation benchmarks, an ungrounded 'AlphaFold v6' reference, keyword-polluted astrophysics prior art, and a trivial forward-pass-only pilot.",
+        "proposed_evolution": "For Winner B, bound total T4 compute across 30-50 steps x 5 seeds x 3 arms using a sub-15-second CIFAR-10 recipe (e.g., hlb-CIFAR10/ResNet-9), explicitly constrain the ratchet mutation space to exclude corruption-matched data augmentations (preventing indirect CIFAR-10-C leakage), and separate the dual-split IID gate from the simplicity gate into distinct arms since IID split gating alone may resist clean validation overfitting (per Mania et al.) without preventing covariate-shift brittleness."
+      },
+      "elo_after": {
+        "G1": 1258.41,
+        "G2": 1153.59,
+        "G3": 1188.0
+      }
+    },
+    {
+      "candidate_A": "G3",
+      "candidate_B": "G2",
+      "judge_status": "ok",
+      "duration_sec": 53.218,
+      "verdict": {
+        "winner": "A",
+        "margin": "decisive",
+        "key_strength_winner": "Sharp, timely bit-flip targeting Goodhart drift in 2026 Karpathy-style autonomous commit/reset ratchets (directly extending RRSI and non-drifting AI Scientist prior art), backed by a leakage-free from-scratch training setup, compute-matched random-search + clean-ID negative controls, and an end-to-end 3-arm T4 pilot that generates actual hypothesis signal.",
+        "fatal_flaw_loser": "Incremental proteochemometrics feature-addition ('ESM-2 + pLDDT beats sequence identity') already covered by its own cited 2026 benchmarking prior art, compounded by conceptual conflation between intra-target ligand activity cliffs and continuous cross-target bioactivity variance (mismatched against a binary AUROC metric), unverified resource versioning ('AlphaFold v6'), noisy prior-art grounding ('Dark Energy Survey'), and a zero-signal pilot that only checks tensor norms.",
+        "proposed_evolution": "For Candidate A, strictly prohibit held-out OOD feedback inside the ratchet gate (restricting regularized arms purely to in-distribution dual-split cross-validation and code/parameter MDL simplicity penalties to guarantee zero OOD leakage), use fast CIFAR-10 speedrun architectures (~10s/run on A100/T4) so 5 seeds x 3 arms x 40 steps remains Colab-tractable, and measure deviation from the Miller et al. 'Accuracy-on-the-Line' ID-vs-OOD slope alongside phenotypic domain-specificity controls inspired by Candidate B (e.g., testing ratchets across both covariate-shift CIFAR-10-C and spurious-feature splits where simplicity gates should differentially protect OOD accuracy)."
+      },
+      "elo_after": {
+        "G1": 1258.41,
+        "G2": 1139.17,
+        "G3": 1202.42
+      }
+    }
+  ]
+}

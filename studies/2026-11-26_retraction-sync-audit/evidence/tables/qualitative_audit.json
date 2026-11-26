@@ -1,0 +1,83 @@
+{
+  "unindexed_7": [
+    {
+      "doi": "10.1016/s1053-0770(96)80094-2",
+      "retraction_year": 2024,
+      "publisher": "Elsevier",
+      "journal": "Journal of Cardiothoracic and Vascular Anesthesia"
+    },
+    {
+      "doi": "10.3233/jifs-212920",
+      "retraction_year": 2025,
+      "publisher": "IOS Press (bought by Sage November 2023)",
+      "journal": "Journal of Intelligent & Fuzzy Systems"
+    },
+    {
+      "doi": "10.1016/s2468-1253(23)00242-x",
+      "retraction_year": 2025,
+      "publisher": "Elsevier",
+      "journal": "The Lancet Gastroenterology & Hepatology"
+    },
+    {
+      "doi": "10.1016/s0006-8993(01)02406-4",
+      "retraction_year": 2025,
+      "publisher": "Elsevier",
+      "journal": "Brain Research"
+    },
+    {
+      "doi": "10.1016/s1452-3981(23)14655-4",
+      "retraction_year": 2026,
+      "publisher": "Elsevier",
+      "journal": "International Journal of Electrochemical Science"
+    },
+    {
+      "doi": "10.1016/s0090-4295(01)01085-8",
+      "retraction_year": 2026,
+      "publisher": "Elsevier",
+      "journal": "Urology"
+    },
+    {
+      "doi": "10.1016/j.jhsa.2025.03.013",
+      "retraction_year": 2026,
+      "publisher": "Elsevier",
+      "journal": "The Journal Of Hand Surgery, American Volume"
+    }
+  ],
+  "oa_has_arxiv_3": [
+    {
+      "doi": "10.1103/physrevlett.126.117003",
+      "retraction_year": 2024,
+      "oa_id": "https://openalex.org/W3138709140",
+      "oa_cited_by_count": 294.0,
+      "title": "Synthesis of Yttrium Superhydride Superconductor with a Transition Temperature up to 262 K by Catalytic Hydrogenation at High Pressures",
+      "ids_arxiv": "https://arxiv.org/abs/2012.13627",
+      "arxiv_urls": [
+        "http://arxiv.org/abs/2012.13627",
+        "http://arxiv.org/abs/2012.13627"
+      ]
+    },
+    {
+      "doi": "10.1103/qyby-5yvg",
+      "retraction_year": 2026,
+      "oa_id": "https://openalex.org/W4414768904",
+      "oa_cited_by_count": 7.0,
+      "title": "Multiparticle quantum heat engine: Exploring the impact of criticality on efficiency",
+      "ids_arxiv": "https://arxiv.org/abs/2502.01469",
+      "arxiv_urls": [
+        "http://arxiv.org/abs/2502.01469"
+      ]
+    },
+    {
+      "doi": "10.55544/ijrah.6.1.11",
+      "retraction_year": 2026,
+      "oa_id": "https://openalex.org/W7124827881",
+      "oa_cited_by_count": 4.0,
+      "title": "The Scientific Case Against Parental Alienation: A Critical Review",
+      "ids_arxiv": null,
+      "arxiv_urls": [
+        "https://doi.org/10.31234/osf.io/h79v8_v1",
+        "https://doi.org/10.31235/osf.io/9m53e_v1"
+      ]
+    }
+  ]
+}

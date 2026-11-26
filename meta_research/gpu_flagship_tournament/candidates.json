@@ -1,0 +1,239 @@
+[
+  {
+    "id": "G1",
+    "slug": "quantization-abstention-collapse",
+    "title": "Quantization-Induced Epistemic Abstention Collapse in Open-Weight LLMs (FP16 vs. INT8 vs. NF4)",
+    "domain": "AI/ML Safety, Quantization & Calibration",
+    "popularity_tier": "high",
+    "conventional_assumption": "4-bit NF4 and 8-bit quantization preserve near-FP16 benchmark accuracy on MMLU/GSM8K, so quantized open-weight models are drop-in safe replacements for FP16.",
+    "bit_flip_spark": "Standard QA benchmarks only test answerable questions; 4-bit quantization compresses tail-logit margins and selectively degrades epistemic abstention ('I don't know') on unanswerable/false-premise prompts long before answerable accuracy drops.",
+    "falsifiable_H1": "Across open-weight instruct LLMs (1.5B-7B), NF4 4-bit quantization reduces selective abstention F1 on matched unanswerable controls by >10 percentage points relative to FP16 even when answerable accuracy changes by <3 percentage points.",
+    "null_H0": "Quantization degrades answerable and unanswerable calibration symmetrically (<3 pp abstention divergence).",
+    "negative_control": "Matched answerable trivia/reasoning subset from the exact same templates + zero-temperature FP16 baseline.",
+    "midterm_pilot_gpu": "Load Qwen/Qwen2.5-1.5B-Instruct on Colab T4 in FP16 vs. 4-bit NF4 (bitsandbytes) and evaluate 20 answerable + 20 unanswerable prompts.",
+    "prior_art_queries": [
+      "quantization LLM abstention refusal calibration unanswerable",
+      "4-bit NF4 quantization hallucination uncertainty open weight LLM"
+    ],
+    "prior_art_hits": [
+      {
+        "api": "openalex",
+        "year": 2025,
+        "doi": "10.1162/tacl_a_00754",
+        "title": "Know Your Limits: A Survey of Abstention in Large Language Models"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.18653/2026.groundlm-1.42",
+        "title": "Compression-Aware Abstention: Teaching LLMs to Refuse When KV-Compression Masks Remove Answer Evidence"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.48550/arxiv.2611.08780",
+        "title": "Guardrail Erosion in Domain Fine-Tuned Large Language Models: A Paired Audit of Knowledge-Centric Abstention in Biomedical LLMs"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-04-18",
+        "arxiv_id": "2604.17073v1",
+        "title": "Abstain-R1: Calibrated Abstention and Post-Refusal Clarification via Verifiable RL"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-09-25",
+        "arxiv_id": "2611.21641v1",
+        "title": "RAW: Refusal Aversion in the Wild, A Causal Measurement Method for Deployed LLMs"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-01-15",
+        "arxiv_id": "2601.10398v3",
+        "title": "LatentRefusal: Latent-Signal Refusal for Unanswerable Text-to-SQL Queries"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.48550/arxiv.2606.02628",
+        "title": "Hallucination Is Linearly Decodable from Mid-Layer Hidden States in Quantized LLMs"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.23919/fruct72713.2026.11787780",
+        "title": "Does the Ranking Hold? A Practitioner-Facing Audit of Hallucination Detectors on Small, Quantized, On-Device LLMs"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.18653/v1/2026.findings-acl.1968",
+        "title": "Reducing Hallucinations in LLMs via Factuality-Aware Preference Learning"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-05-09",
+        "arxiv_id": "2605.08692v2",
+        "title": "AAAC: Activation-Aware Adaptive Codebooks for 4-bit LLM Weight Quantization"
+      },
+      {
+        "api": "arxiv",
+        "published": "2023-06-01",
+        "arxiv_id": "2306.00978v6",
+        "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-06-14",
+        "arxiv_id": "2606.15652v1",
+        "title": "MosaicQuant: Inlier-Outlier Disaggregation for Unified 4-Bit LLM Quantization"
+      }
+    ]
+  },
+  {
+    "id": "G2",
+    "slug": "esm2-dark-target-cliffs",
+    "title": "ESM-2 Protein Embedding Drift vs. Sequence Identity for Predicting ChEMBL 37 Activity Cliffs & Low-pLDDT Dark-Target Variance",
+    "domain": "Computational Structural Biology & Cheminformatics",
+    "popularity_tier": "low",
+    "conventional_assumption": "Target family sequence identity and Morgan fingerprint Tanimoto similarity suffice to explain assay variance and cross-target ligand transfer in ChEMBL.",
+    "bit_flip_spark": "Combining ESM-2 (650M) protein language model embeddings with AlphaFold v6 pLDDT disorder fractions reveals binding-regime shifts across dark human targets lacking experimental PDB structures.",
+    "falsifiable_H1": "ESM-2 embedding distance + AlphaFold pLDDT disorder fraction predicts cross-target bioactivity variance in ChEMBL 37 better than sequence-identity + physicochemical baselines (AUROC lift >= 0.04, q < 0.05).",
+    "null_H0": "ESM-2 embeddings add zero out-of-sample predictive lift over sequence identity + protein length + assay type.",
+    "negative_control": "Target-shuffled ESM-2 embeddings + cell-based phenotypic assays where pocket structure should not govern variance identically.",
+    "midterm_pilot_gpu": "Run facebook/esm2_t33_650M_UR50D forward embedding extraction on Colab T4 for 40 human ChEMBL/UniProt sequences and verify embedding norm + latency.",
+    "prior_art_queries": [
+      "ESM-2 ChEMBL activity cliffs AlphaFold pLDDT dark proteome",
+      "protein language model embedding bioactivity assay variance ChEMBL"
+    ],
+    "prior_art_hits": [
+      {
+        "api": "arxiv",
+        "published": "2026-04-08",
+        "arxiv_id": "2604.07560v1",
+        "title": "Predicting Activity Cliffs for Autonomous Medicinal Chemistry"
+      },
+      {
+        "api": "arxiv",
+        "published": "2005-10-12",
+        "arxiv_id": "0510346v1",
+        "title": "The Dark Energy Survey"
+      },
+      {
+        "api": "arxiv",
+        "published": "2012-11-01",
+        "arxiv_id": "1211.0310v1",
+        "title": "Large Synoptic Survey Telescope: Dark Energy Science Collaboration"
+      },
+      {
+        "api": "openalex",
+        "year": 2025,
+        "doi": "10.1021/acs.jcim.5c00603",
+        "title": "Toward Assay-Aware Bioactivity Model(er)s: Getting a Grip on Biological Context"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.64898/2026.04.20.719590",
+        "title": "Systematic Benchmarking of Kinase Bioactivity Models Across Splitting Strategies and Protein Representations"
+      },
+      {
+        "api": "openalex",
+        "year": 2023,
+        "doi": "10.48550/arxiv.2308.09086",
+        "title": "Embracing assay heterogeneity with neural processes for markedly improved bioactivity predictions"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-10-05",
+        "arxiv_id": "2610.07079v1",
+        "title": "Few-Shot Bioactivity Prediction with Meta-Learning under Assay Heterogeneity"
+      },
+      {
+        "api": "arxiv",
+        "published": "2022-07-15",
+        "arxiv_id": "2207.07410v1",
+        "title": "AlphaFold predicts the most complex protein knot and composite protein knots"
+      },
+      {
+        "api": "arxiv",
+        "published": "2023-08-17",
+        "arxiv_id": "2308.09086v1",
+        "title": "Embracing assay heterogeneity with neural processes for markedly improved bioactivity predictions"
+      }
+    ]
+  },
+  {
+    "id": "G3",
+    "slug": "ratchet-ood-goodhart-collapse",
+    "title": "Goodhart Out-of-Distribution Collapse in Autonomous Single-Metric Optimization Ratchets",
+    "domain": "Autonomous AI Research Methodology & ML Generalization",
+    "popularity_tier": "medium",
+    "conventional_assumption": "Karpathy-style commit/reset ratchets on a fixed validation split monotonically yield stronger, more generalizable models as long as the evaluator script is locked.",
+    "bit_flip_spark": "Even with an immutable validation evaluator, greedy ratchet acceptance over 30-50 steps accumulates subtle validation overfitting and brittleness under controlled covariate/label shift unless penalized by held-out OOD or simplicity gates.",
+    "falsifiable_H1": "Unconstrained single-split validation ratchets exhibit significantly larger OOD accuracy drop under CIFAR-10-C/synthetic corruption shifts than simplicity- or dual-split-gated ratchets matched for compute budget (p < 0.05, 5 seeds).",
+    "null_H0": "Validation-ratcheted architectures generalize identically to OOD corruptions regardless of dual-split or simplicity regularization.",
+    "negative_control": "Clean in-distribution held-out test accuracy + random-search baseline matched on total GPU training minutes.",
+    "midterm_pilot_gpu": "Run a 3-arm mini PyTorch ResNet/CNN ratchet pilot (5 steps on CIFAR-10 + Gaussian noise OOD test) on Colab T4.",
+    "prior_art_queries": [
+      "Goodhart overfitting validation set iterative optimization ratchet OOD",
+      "autoresearch validation overfitting held-out OOD generalization"
+    ],
+    "prior_art_hits": [
+      {
+        "api": "arxiv",
+        "published": "2024-09-12",
+        "arxiv_id": "2409.08066v3",
+        "title": "Self-Supervised Learning of Iterative Solvers for Constrained Optimization"
+      },
+      {
+        "api": "arxiv",
+        "published": "2019-12-18",
+        "arxiv_id": "1912.08495v1",
+        "title": "Provable Non-Convex Optimization and Algorithm Validation via Submodularity"
+      },
+      {
+        "api": "arxiv",
+        "published": "2022-11-28",
+        "arxiv_id": "2211.15604v2",
+        "title": "Convergence Analyses of Davis-Yin Splitting via Scaled Relative Graphs II: Convex Optimization Problems"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.48550/arxiv.2609.24972",
+        "title": "RRSI: Regularized Recursive Self-Improvement of Agent Harnesses"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.48550/arxiv.2608.07542",
+        "title": "An AI Scientist that Doesn't Drift: Taste, Structure, and Falsifiable Findings in a Quadruped Navigation Research Loop"
+      },
+      {
+        "api": "openalex",
+        "year": 2026,
+        "doi": "10.48550/arxiv.2605.11518",
+        "title": "AutoLLMResearch: Training Research Agents for Automating LLM Experiment Configuration - Learning from Cheap, Optimizing Expensive"
+      },
+      {
+        "api": "arxiv",
+        "published": "2026-07-17",
+        "arxiv_id": "2607.18303v2",
+        "title": "Fretiq: Browser-Native Electric Guitar String Classification via Engineered Spectral Features and Held-Out Free-Play Evaluation"
+      },
+      {
+        "api": "arxiv",
+        "published": "2022-08-16",
+        "arxiv_id": "2208.07798v3",
+        "title": "Counterfactual Supervision-based Information Bottleneck for Out-of-Distribution Generalization"
+      },
+      {
+        "api": "arxiv",
+        "published": "2023-05-23",
+        "arxiv_id": "2305.14104v1",
+        "title": "Out-of-Distribution Generalization in Text Classification: Past, Present, and Future"
+      }
+    ]
+  }
+]

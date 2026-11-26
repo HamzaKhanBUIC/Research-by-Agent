@@ -94,6 +94,8 @@ def _build_colab_args(ns: argparse.Namespace) -> list[str]:
             args.append("--high-mem")
         if ns.keep:
             args.append("--keep")
+        if ns.timeout is not None:
+            args.extend(["--timeout", str(ns.timeout)])
         args.append(windows_to_wsl_path(ns.script_path))
         extra = list(ns.script_args or [])
         if extra and extra[0] == "--":
@@ -127,7 +129,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--tpu", choices=["v5e1", "v6e1"], default=None)
     p_run.add_argument("--high-mem", action="store_true")
     p_run.add_argument("--keep", action="store_true", help="Keep runtime alive after script completes.")
-    p_run.add_argument("script_args", nargs=argparse.REMAINDER, help="Optional script arguments.")
+    p_run.add_argument("--timeout", type=float, default=300.0, help="Idle iopub timeout in seconds (default: 300.0).")
+    p_run.add_argument("script_args", nargs="*", help="Optional script arguments (use -- before script flags).")
     return parser
 
 

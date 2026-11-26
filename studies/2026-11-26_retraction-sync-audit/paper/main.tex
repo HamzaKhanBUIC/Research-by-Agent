@@ -1,0 +1,80 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[capitalize]{cleveref}
+\usepackage[margin=0.8in]{geometry}
+
+\title{Post-Fix Retraction Sync Lag, Publisher Heterogeneity, and Residual Exposure Between Crossref Retraction Watch and OpenAlex (2024--2026)}
+\author{Hamza Imran \and Research by Agent (RBA-Lab)}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Earlier audits documented boolean retraction-flagging failures in OpenAlex through March 2024 \cite{Hauschke2024non} and cross-registry disagreement exceeding 48\% on historical cohorts \cite{Singh2026asking}. Whether OpenAlex reliably propagates contemporary 2024--2026 Crossref Retraction Watch notices remained untested. We pre-registered and executed a stratified audit of $N=1,500$ Retraction Watch journal retractions (500/year across 2024, 2025, and 2026; seed 42) drawn from 15,248 eligible 2024--2026 records in the 74,131-row Crossref snapshot, alongside $N=500$ matched non-retracted Crossref controls (NC-1). Contrary to our pre-registered sync-failure hypotheses ($H_{1a}$--$H_{1c}$), all 1,493 OpenAlex-indexed retractions (99.53\%) carried \texttt{is\_retracted = True}---a 0.00\% miss rate (Wilson 95\% CI [0.00\%, 0.26\%]) across every year and all 13 major publishers ($0/1,277$, Benjamini--Hochberg $q=1.00$ on evaluable tests, with rank/dispersion tests mathematically non-estimable under zero misses), with 0/483 (0.00\%, CI [0.00\%, 0.79\%]) false positives in NC-1. However, two residual blind spots persist: 7/1,500 (0.47\%) retracted DOIs---6 of 7 from Elsevier---were unindexed in OpenAlex, and OpenAlex-linked arXiv shadow preprints of retracted journal works (\texttt{2012.13627v1}, 294 citations; \texttt{2502.01469v2}, 7 citations) lacked withdrawal notices in 2/2 cases (100.0\%, CI [34.24\%, 100.00\%]).
+\end{abstract}
+
+\section{Introduction}
+Autonomous research agents and bibliometric studies increasingly rely on OpenAlex as an open scholarly infrastructure \cite{Culbert2025reference,Thelwall2025is}. Yet unknowing citation of retracted literature persists across disciplines \cite{Marcus2022how,BarIlan2017post,CandalPedreira2020does,Sharma2023a,Shepperd2023an}. Following Crossref's open release of the Retraction Watch database \cite{Hendricks2023crossref}, prior work uncovered substantial multi-database disagreement \cite{Schneider2023assessing,Salami2026redacted}, boolean consolidation errors in OpenAlex through March 2024 \cite{Hauschke2024non}, and notice-vs.-paper conflation on pre-2024 cohorts \cite{Singh2026asking}. We test whether contemporary 2024--2026 retractions still exhibit $>5\%$ miss rates, recency lag, or publisher heterogeneity.
+
+\section{Pre-Registered Design and Data}
+Following preregistration standards \cite{Nosek2018the}, we locked hypotheses and statistical tests prior to harvesting. From the official Crossref Retraction Watch CSV (downloaded 2026-11-26, 68,399,397 bytes, 74,131 rows), we filtered to \texttt{RetractionNature = Retraction} with valid \texttt{OriginalPaperDOI} and retraction dates in 2024--2026 ($N_{\text{pool}}=15,248$: 6,489 in 2024; 6,017 in 2025; 2,742 in 2026). After a 50-DOI pilot passed with 100.0\% OpenAlex coverage, we sampled 500 DOIs/year ($N=1,500$) and $N=500$ non-retracted Crossref journal articles excluded from all Retraction Watch rows (NC-1). We computed Wilson 95\% CIs, six pre-registered hypothesis tests with 1,000-permutation nulls (NC-2), and Benjamini--Hochberg FDR $q$-values \cite{Benjamini1995controlling}.
+
+\section{Results}
+\subsection{Sync Precision Across Years, Controls, and Publishers}
+OpenAlex indexed 1,493/1,500 (99.53\%) retracted DOIs and 483/500 (96.60\%) NC-1 controls (\cref{tab:summary,fig:concordance}). Zero indexed retractions were missed in 2024 ($0/499$, CI $\le 0.76\%$), 2025 ($0/497$, CI $\le 0.77\%$), or 2026 ($0/497$, CI $\le 0.77\%$; overall days since retraction median 588, IQR [275, 799], min 21), and zero NC-1 controls were misflagged ($0/483$, CI $\le 0.79\%$). Across all 13 raw Retraction Watch publisher labels with $n \ge 30$ indexed works ($1,277$ total), miss rates were uniformly 0.00\%, with Wilson upper bounds ranging from 1.22\% (Springer Nature, $n=312$) and 1.90\% (Elsevier, $n=198$) to 10.72\% (Spandidos, $n=32$; \cref{fig:publishers}). Evaluable tests falsified $H_{1a}$ ($q = 1.00$), while rank/dispersion tests ($H_{1b}$, $H_{1c}$, $H_{1d(i)}$) were mathematically non-estimable under zero missed events.
+
+\begin{table}[t]
+\centering
+\caption{OpenAlex resolution and retraction discrepancy rates across 2024--2026 cohorts and negative control NC-1.}
+\label{tab:summary}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Cohort & Sampled & Indexed & Flag Error & Wilson 95\% CI \\
+\midrule
+2024 Retracted & 500 & 499 (99.8\%) & 0 (0.00\%) & [0.00\%, 0.76\%] \\
+2025 Retracted & 500 & 497 (99.4\%) & 0 (0.00\%) & [0.00\%, 0.77\%] \\
+2026 Retracted & 500 & 497 (99.4\%) & 0 (0.00\%) & [0.00\%, 0.77\%] \\
+\midrule
+All Retracted & 1,500 & 1,493 (99.5\%) & 0 (0.00\%) & [0.00\%, 0.26\%] \\
+NC-1 Control & 500 & 483 (96.6\%) & 0 (0.00\%) & [0.00\%, 0.79\%] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../evidence/figures/fig1_concordance_by_year.png}
+\caption{OpenAlex retraction sync discrepancy rates with Wilson 95\% confidence interval upper bounds and DOI indexing coverage across 2024--2026 and negative control NC-1.}
+\label{fig:concordance}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../evidence/figures/fig2_publisher_heterogeneity.png}
+\caption{Publisher-level OpenAlex retraction miss rates (0.00\% observed) and Wilson 95\% CI upper bounds across 13 major publishers ($n \ge 30$, total 1,277 works).}
+\label{fig:publishers}
+\end{figure}
+
+\subsection{Residual Unindexed DOIs, Citations, and arXiv Shadows}
+Despite 100\% boolean accuracy on indexed DOIs, 7/1,500 (0.47\%) retracted DOIs did not resolve in OpenAlex, of which 6/7 (85.7\%) were Elsevier (\texttt{10.1016/...}) records including parenthesized legacy PIIs. The 1,493 flagged papers carry 33,446 cumulative OpenAlex citations (median 8, IQR [3, 25], max 1,524; \cref{fig:citations}), led by Biomedicine \& Life Sciences ($n=817$, 21,453 citations). While strict title matching over a 60-paper technical subsample returned 0 arXiv matches, OpenAlex \texttt{ids.arxiv} linked two retracted papers to arXiv preprints (\texttt{2012.13627v1}, 294 citations, with a renormalized preprint title; \texttt{2502.01469v2}, 7 citations), and 2/2 lacked retraction or withdrawal notices in their arXiv metadata.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../evidence/figures/fig3_citation_exposure.png}
+\caption{Cumulative OpenAlex citation tail distribution and disciplinary breakdown across 1,493 flagged 2024--2026 retracted works.}
+\label{fig:citations}
+\end{figure}
+
+\section{Conclusion and Recommendations}
+For 2024--2026 Crossref Retraction Watch DOIs, OpenAlex's post-2024 ingestion achieves 99.53\% resolution and 100.0\% flag concordance ($0/1,493$ missed). Automated research agents should nevertheless treat unindexed DOI lookups (0.47\%, concentrated in \texttt{10.1016/...}) as unresolved rather than cleared, verify Crossref \texttt{update-to} records directly, and resolve arXiv preprints to linked journal DOIs before citing.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

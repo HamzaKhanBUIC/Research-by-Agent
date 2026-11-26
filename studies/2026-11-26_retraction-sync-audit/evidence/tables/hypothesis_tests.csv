@@ -1,0 +1,7 @@
+test_id,test_name,statistic,effect_size,p_value,q_value_bh,significant_q05
+H1a_vs_control,Fisher exact (Retracted miss vs NC-1 FP),0.0,diff=0.0000,1.0,1.0,False
+H1a_gt_5pct,One-sided binomial (miss rate > 5%),0.0,rate=0.0000,1.0,1.0,False
+H1b_mann_whitney,Mann-Whitney U (days_since_retraction missed < flagged),0.0,rank_biserial=0.0000,1.0,1.0,False
+H1b_spearman,Spearman rho (days_since_retraction vs is_missed),0.0,"rho=0.0000, perm_p=1.0000",1.0,1.0,False
+H1c_publisher_chi2,"Pearson chi2 across publishers (n>=30, k=13)",0.0,"cramers_v=0.0000, perm_p=1.0000",1.0,1.0,False
+H1d_citation_mw,Mann-Whitney U (cited_by_count missed vs flagged),0.0,cliffs_delta=0.0000,1.0,1.0,False

@@ -46,6 +46,8 @@ def test_colab_gpu_cli_dry_run_and_live_wsl_version() -> None:
             "experiments/train.py",
             "--gpu",
             "A100",
+            "--timeout",
+            "450",
         ],
         capture_output=True,
         text=True,
@@ -57,6 +59,8 @@ def test_colab_gpu_cli_dry_run_and_live_wsl_version() -> None:
     assert "--auth=adc" in payload["command"]
     assert "--gpu" in payload["command"]
     assert "A100" in payload["command"]
+    assert "--timeout" in payload["command"]
+    assert "450.0" in payload["command"]
 
     ver = subprocess.run(
         [str(venv_py), str(REPO_ROOT / "tools" / "colab_gpu.py"), "version"],

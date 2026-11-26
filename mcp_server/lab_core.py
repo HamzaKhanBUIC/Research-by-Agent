@@ -136,9 +136,9 @@ async def search_openalex_async(
     params: dict[str, Any] = {"search": query, "per-page": max_results}
     filters: list[str] = []
     if from_year is not None:
-        filters.append(f"publication_year:>={int(from_year)}")
+        filters.append(f"publication_year:>{int(from_year) - 1}")
     if min_citations is not None:
-        filters.append(f"cited_by_count:>={int(min_citations)}")
+        filters.append(f"cited_by_count:>{int(min_citations) - 1}")
     if filters:
         params["filter"] = ",".join(filters)
     api_key = os.environ.get("OPENALEX_API_KEY", "").strip()

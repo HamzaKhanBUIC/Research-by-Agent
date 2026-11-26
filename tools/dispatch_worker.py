@@ -21,6 +21,8 @@ TIER_MODELS: dict[str, str] = {
     "hydrogen": "gemini-4-hydrogen-high",
     "hydrogen_xhigh": "gemini-4-hydrogen-xhigh",
     "carbon": "gemini-4-carbon-high",
+    "carbon_medium": "gemini-4-carbon-medium",
+    "claude_sonnet": "claude-sonnet-5-5-medium",
     "neon": "gemini-4-neon-xhigh",
 }
 
@@ -66,6 +68,7 @@ def dispatch_one(
         model_id,
         "--mode",
         mode,
+        "--disable-slash-commands",
         "--output-format",
         "text",
         "--print-timeout",

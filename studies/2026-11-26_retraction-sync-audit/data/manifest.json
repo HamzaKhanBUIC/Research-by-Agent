@@ -1,0 +1,19 @@
+{
+  "url": "https://gitlab.com/crossref/retraction-watch-data/-/raw/main/retraction_watch.csv",
+  "local_path": "C:\\Users\\Hamza Imran\\Desktop\\Research by Ai Agents\\studies\\2026-11-26_retraction-sync-audit\\data\\raw\\retraction_watch.csv",
+  "size_bytes": 68399397,
+  "sha256": "8fdc4d3474239203222e75f2155b0367f40e0c963997d53aa56f650c1d1ea08b",
+  "downloaded_utc": "2026-11-26T19:29:37.207543+00:00",
+  "harvest_date_utc": "2026-11-26",
+  "total_rw_rows": 74131,
+  "rw_2024_2026_unique_retractions": 15248,
+  "rw_2024_2026_by_year": {
+    "2024": 6489,
+    "2025": 6017,
+    "2026": 2742
+  },
+  "sampled_retracted_n": 1500,
+  "sampled_nc1_n": 500,
+  "arxiv_probed_n": 60,
+  "arxiv_matched_n": 0
+}
