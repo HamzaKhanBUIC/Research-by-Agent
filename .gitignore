@@ -1,0 +1,24 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs & runtime telemetry
+logs/
+
+# Secrets & environment
+.env
+.env.*
+
+# Large downloaded study PDFs
+studies/**/raw_pdfs/*.pdf
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

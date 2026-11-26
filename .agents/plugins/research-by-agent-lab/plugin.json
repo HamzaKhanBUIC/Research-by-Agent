@@ -1,0 +1,14 @@
+{
+  "name": "research-by-agent-lab",
+  "displayName": "Research by Agent (RBA-Lab)",
+  "description": "Institutional multi-agent scientific research workbench providing scholarly triangulation, DOI/retraction verification, provenance ledgers, topic scoring, and experiment ratchets.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Hamza Imran & Research by Agent"
+  },
+  "suggestedPrompts": [
+    "Score a new research topic against the 6 Kill-Gates and 100-point rubric and scaffold a study if approved.",
+    "Run Stage 1 literature triangulation across OpenAlex, arXiv, and Crossref with full retraction screening.",
+    "Run a cross-model adversarial audit and provenance ledger verification on an active study."
+  ]
+}

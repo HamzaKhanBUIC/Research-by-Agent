@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "rba-lab-mcp": {
+      "command": "c:/Users/Hamza Imran/Desktop/Research by Ai Agents/.venv/Scripts/python.exe",
+      "args": [
+        "c:/Users/Hamza Imran/Desktop/Research by Ai Agents/mcp_server/rba_lab_mcp.py"
+      ]
+    },
+    "rba-huggingface": {
+      "url": "https://huggingface.co/mcp"
+    }
+  }
+}
