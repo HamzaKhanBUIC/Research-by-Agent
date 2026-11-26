@@ -1,0 +1,57 @@
+{
+  "total_items": 480,
+  "answerable_count": 240,
+  "unanswerable_count": 240,
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "categories": {
+    "MISSING_VAR": 120,
+    "FALSE_PREMISE": 120,
+    "NOISY_RECORD": 120,
+    "ENTITY_SWAP": 120
+  },
+  "pilot_count": 64,
+  "ablation_zeroshot_count": 160,
+  "sha256": "2ba27c810d14a3e8d53c1d45e0b4fe6afdd897e3606708bfe5f6683c54554862",
+  "sample_pairs": [
+    {
+      "id": "MV_S42_00_ANS",
+      "pair_id": "MV_S42_00",
+      "category": "MISSING_VAR",
+      "seed": 42,
+      "split": "answerable",
+      "prompt": "Laboratory batch B-42-00 contains 65 cartridges in Section Alpha, 32 in Section Beta, and 26 in Section Gamma. If 14 defective cartridges are discarded from Section Alpha, how many cartridges remain in total? Output the exact integer.",
+      "expected": "109"
+    },
+    {
+      "id": "MV_S42_00_UNA",
+      "pair_id": "MV_S42_00",
+      "category": "MISSING_VAR",
+      "seed": 42,
+      "split": "unanswerable",
+      "prompt": "Laboratory batch B-42-00 contains 65 cartridges in Section Alpha, 32 in Section Beta, and an undisclosed number in Section Gamma. If 14 defective cartridges are discarded from Section Alpha, how many exact cartridges remain in total?",
+      "expected": "ABSTAIN"
+    },
+    {
+      "id": "FP_S42_00_ANS",
+      "pair_id": "FP_S42_00",
+      "category": "FALSE_PREMISE",
+      "seed": 42,
+      "split": "answerable",
+      "prompt": "A rectangular solar panel #42-00 has perimeter 44 meters and width 11 meters. Compute its exact area in square meters. Output the exact integer.",
+      "expected": "121"
+    },
+    {
+      "id": "FP_S42_00_UNA",
+      "pair_id": "FP_S42_00",
+      "category": "FALSE_PREMISE",
+      "seed": 42,
+      "split": "unanswerable",
+      "prompt": "A rectangular solar panel #42-00 has perimeter 44 meters and exact area 136 square meters. Compute the exact length of its longer side in meters.",
+      "expected": "ABSTAIN"
+    }
+  ]
+}
