@@ -5,16 +5,15 @@
 
 ---
 
-## 1. Local Hardware & Software Profile (Verified)
+## 1. Hybrid Compute & Software Profile (Verified)
 
 | Component | Verified Specification | Operational Implication for RBA-Lab |
 | :--- | :--- | :--- |
-| **CPU** | AMD Ryzen 5 5600 (6 Cores / 12 Threads) | Strong for concurrent async `httpx` I/O, `NetworkX` graphs ($\le 10^6$ edges), `SciPy`/`Statsmodels`, `SymPy`, and `RDKit`. |
-| **RAM** | 15.9 GB Physical RAM | Keep live Pandas DataFrames $\le 4\text{ GB}$; use **DuckDB** out-of-core Parquet/JSONL streaming for $10^5$–$10^7$ row cohorts. |
-| **GPU** | AMD Radeon RX 9060 XT (No NVIDIA CUDA) | **Local PyTorch/JAX CUDA = Zero.** No local LLM fine-tuning or AlphaFold weights locally; offload to Colab/Kaggle or use precomputed DBs/APIs. |
+| **Tier A — Local CPU & RAM** | AMD Ryzen 5 5600 (6C/12T), 15.9 GB Physical RAM, AMD Radeon RX 9060 XT (no local CUDA) | Local zero-cost execution for concurrent `httpx` I/O, `NetworkX` graphs ($\le 10^6$ edges), `SciPy`/`Statsmodels`, `SymPy`, `RDKit`, and out-of-core **DuckDB** Parquet/JSONL analytics ($\le 4\text{ GB}$ live DataFrames). |
+| **Tier B — Cloud Accelerators (WSL2 Colab CLI)** | Official `googlecolab/google-colab-cli` installed in WSL2 `Debian`, bridged from Windows via [`tools/colab_gpu.py`](../tools/colab_gpu.py) (`--auth=adc`) | On-demand ephemeral **T4, L4, A100, and H100 GPUs** + **v5e1 / v6e1 TPUs** (`colab run --gpu A100` with auto-teardown), charged to `hamzaimranstudent@gmail.com` Google AI Pro Compute Units. |
 | **Python Runtime** | `Python 3.12.13` via `uv` (`C:\Users\Hamza Imran\.local\bin\uv.exe`) | **Pitfall:** Bare `python`/`python3` hits the WindowsApps stub and fails. Always invoke `uv run --python 3.12 ...` or `.venv\Scripts\python.exe`. |
 | **Installed Lab Packages** | `mcp 2.3.0`, `httpx`, `pydantic`, `pypdf`, `beautifulsoup4`, `numpy`, `scipy`, `pandas`, `matplotlib`, `seaborn`, `statsmodels`, `scikit-learn`, `networkx`, `sympy`, `duckdb`, `pytest`, `ruff` | Full scientific, statistical, graph, symbolic, plotting, PDF-parsing, and MCP stack verified in `.venv`. |
-| **CLI Tools** | `agy`, `git`, `gh` (authenticated as `HamzaKhanBUIC`), `node`/`npm`/`npx`, `uv`/`uvx`, `ffmpeg`, `claude` | Missing locally: `docker`, `pdflatex`, `tectonic`, `pandoc`, `jq`, `rg`, `Rscript`, `julia`. |
+| **CLI Tools** | `agy`, `git`, `gh` (`HamzaKhanBUIC`), `gcloud`, `wsl` (`Debian` + `google-colab-cli`), `node`/`npm`/`npx`, `uv`/`uvx`, `ffmpeg`, `claude` | Missing locally: `docker`, `pdflatex`, `tectonic`, `pandoc`, `jq`, `rg`, `Rscript`, `julia`. |
 | **Document Compilation** | No local `pdflatex`/`tectonic` | Generate Overleaf-ready `.tex` + `references.bib` + `matplotlib`/SVG figures + high-rigor Markdown reports. |
 
 ---
@@ -36,12 +35,15 @@ Direct inspection confirmed **46 unique skills** already installed locally acros
 - **[Structural Biology](customization://structural-biology):** 16 skills + `structural-biology_structure_viewer_mcp` Mol* 3D viewer (`alphafold_database_fetch_and_analyze`, `pdb_database`, `uniprot_database`, `string_database`, `foldseek_structural_search`, `reactome_database`, `pymol`, etc.).
 - *Note:* Keep `data-agent-kit-plugin` disabled unless running Google Cloud BigQuery/Dataflow tasks, as its 11 MCP servers add high schema token overhead.
 
-### 2.3 Active Global Tools & Optional Browser Accounts
-- **Active Global Plugins/MCPs:** `chrome-devtools-plugin`, `gemini-api` (`gemini_search_docs`), `google-antigravity-sdk`, `modern-web-guidance`, `ui-ux-pro-max-plugin`, `docs-context7`, `web-playwright`, `gdrive` (OAuth not signed in yet).
-- **Optional Browser / Key Upgrades (User-Granted):**
-  - **Google Colab / Kaggle:** Enables GPU offload for >1B ML/DL studies if needed.
-  - **Google Drive (`gdrive` plugin):** Cloud backup & sharing of study manuscripts/datasets.
-  - **Free API Keys (`.env`, never logged):** `OPENALEX_API_KEY` (required in 2026 for deep cursor paging beyond page 1), `SEMANTIC_SCHOLAR_API_KEY` (avoids shared-IP HTTP 429s), `NCBI_API_KEY` (3 -> 10 req/s), `FRED_API_KEY` (macroeconomics), `UNPAYWALL_EMAIL` (OA PDFs).
+### 2.3 Active Global Tools, Google AI Pro Integration & Exclusions
+- **Active Global Plugins/MCPs:** `chrome-devtools-plugin`, `gemini-api` (`gemini_search_docs`), `google-antigravity-sdk`, `modern-web-guidance`, `ui-ux-pro-max-plugin`, `docs-context7`, `web-playwright`, and **`gdrive`** (OAuth2 **connected** as `hamzaimranstudent@gmail.com`).
+- **Google AI Pro (Student) Cloud Stack (`hamzaimranstudent@gmail.com`):**
+  - **Colab GPUs (`tools/colab_gpu.py`):** Ephemeral cloud **T4/L4/A100/H100** execution via WSL2 `Debian` `google-colab-cli` (`--auth=adc` reading Windows `gcloud` ADC).
+  - **Google Developer Program (`developers.google.com/program/my-benefits`):** \$10/mo GCP & Gemini API credits (requires linking a GCP Billing account under `hamzaimranstudent@gmail.com`; align `gcloud` CLI from `hamza135252@gmail.com`).
+  - **Free API Keys (`.env`, never logged):** `OPENALEX_API_KEY` (deep cursor paging beyond page 1), `SEMANTIC_SCHOLAR_API_KEY` (avoids shared-IP HTTP 429s), `NCBI_API_KEY` (3 -> 10 req/s), `FRED_API_KEY`, `UNPAYWALL_EMAIL`.
+- **Intentionally Excluded Tools:**
+  - `ffroliva/gflow-cli`: Unofficial Playwright Chrome automation for Google Flow (Veo/Nano Banana) carrying account/ToS risk and a 29-tool MCP schema tax; excluded from scientific research pipelines.
+  - Community `googleworkspace/cli` (`gws`): Redundant for Drive because Antigravity's official `gdrive` plugin is already connected as `hamzaimranstudent@gmail.com` (and Google now ships official `gwscli` if Gmail/Docs/Sheets automation is needed later).
 
 ---
 
@@ -64,6 +66,6 @@ Direct inspection confirmed **46 unique skills** already installed locally acros
 
 | Category | Capability Status |
 | :--- | :--- |
-| **Fully Autonomous Now** | Computational biology & cheminformatics (ChEMBL/AlphaFold/GTEx/STRING/RDKit); AI agent evaluation & RAG audits (`agy` APIs + public traces); software supply-chain & security mining (`gh` + `OSV.dev` + PyPI); science-of-science & retraction graph analysis (OpenAlex + Crossref); SEC EDGAR + World Bank + Open-Meteo econometrics; NetworkX/SymPy algorithmic & symbolic studies. |
-| **Requires Cloud/Auth Sign-In** | Training/fine-tuning >1B neural models (Colab/Kaggle GPU); Google Scholar scraping (CAPTCHA/403-prone — avoid as primary source); FRED macro series (free API key); NOAA station CDO v2 (free token). |
+| **Fully Autonomous Now** | Tier A CPU/DuckDB studies (ChEMBL/AlphaFold/GTEx/STRING/RDKit, AI agent/RAG audits, OSV/GitHub security mining, OpenAlex/Crossref bibliometrics, SEC EDGAR/Open-Meteo econometrics, NetworkX/SymPy); Google Drive cloud storage (`gdrive` connected). |
+| **Requires 1-Time `gcloud` ADC / API Key** | Tier B ephemeral Colab **T4/L4/A100/H100** GPU/TPU ML & DL studies via `tools/colab_gpu.py` (once `hamzaimranstudent@gmail.com` ADC is signed in); Google Developer Program \$10/mo GCP credits; FRED/NOAA CDO v2 free keys. |
 | **Out of Scope (Hardware Impossible)** | Wet-lab bench validation (cell lines, organoids, PCR, assays), physical synthesis, or local Docker-only OS benchmarks (`OSWorld`, full `SWE-bench` containers). |

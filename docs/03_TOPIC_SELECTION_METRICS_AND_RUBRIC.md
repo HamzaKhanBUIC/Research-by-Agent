@@ -10,7 +10,7 @@ If **any** gate below evaluates to `False`, the topic receives an immediate **`R
 
 | Gate ID | Name | Pass Condition |
 | :--- | :--- | :--- |
-| **KG-1** | **Compute & Hardware Tractability** | Executes on Ryzen 5 5600 / 15.9 GB RAM (with DuckDB out-of-core streaming) + `agy` API inference, without requiring local CUDA, Docker, or local `pdflatex` (unless user explicitly authorizes Colab/Kaggle). |
+| **KG-1** | **Compute & Hardware Tractability** | Executes on **Tier A** (Ryzen 5 5600 / 15.9 GB RAM + DuckDB + `agy` API inference) OR **Tier B** (ephemeral Colab GPU/TPU via `tools/colab_gpu.py` within Google AI Pro Compute Unit budget), without requiring local CUDA, Docker, or local `pdflatex`. |
 | **KG-2** | **Programmatic Data Determinism** | Primary datasets/APIs are publicly accessible, ToS-compliant, and cacheable to immutable local Parquet/JSONL snapshots (no paywalls, CAPTCHA gates, or Google Scholar scraping). |
 | **KG-3** | **Falsifiability & Negative Control** | Defines an explicit null hypothesis ($H_0$) and at least one quantitative negative control (placebo arm, permutation null, matched non-treated cohort, or synthetic perturbation). |
 | **KG-4** | **Contamination & Leakage Isolation** | Prevents temporal leakage and Search-Time Contamination (`arXiv:2508.13180`) via strict time splits, held-out partitions, or isomorphic perturbations. |

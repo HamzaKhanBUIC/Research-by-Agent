@@ -24,3 +24,4 @@ You are operating inside **Research by Agent (`RBA-Lab`)**, an institutional mul
 - Institutional SOPs: `docs/04_INSTITUTIONAL_RESEARCH_PROTOCOLS.md`
 - 8-Role Prompt Library: `docs/05_PROMPT_LIBRARY.md`
 - Progressive-Disclosure Skills: `.agents/plugins/research-by-agent-lab/skills/`
+- Cloud GPU Bridge (WSL2 Colab CLI): `tools/colab_gpu.py` (T4/L4/A100/H100 via `--auth=adc`)

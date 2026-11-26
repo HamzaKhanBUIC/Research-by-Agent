@@ -25,6 +25,9 @@ uv run python tools/new_study.py --slug my-study --title "Study Title" --domain 
 # Dispatch a model-pinned worker
 uv run python tools/dispatch_worker.py --tier hydrogen --mode plan --inline "Summarize ..."
 
+# Run an ephemeral Colab A100 GPU script via WSL2 Debian
+uv run python tools/colab_gpu.py run experiments/train.py --gpu A100
+
 # Run full verification suite
 uv run ruff check mcp_server tools tests
 uv run pytest -v
@@ -36,5 +39,5 @@ uv run python tools/verify_lab.py
 - `mcp_server/` — 12-tool `rba-lab-mcp` server (`mcp 2.3.0` `MCPServer` over stdio)
 - `.agents/plugins/research-by-agent-lab/` — Antigravity 2.0 plugin (MCP config, `SessionStart`/`PostToolUse` hooks, rules, and 6 progressive-disclosure skills)
 - `templates/study_template/` — Pre-registration, `program.md`, and ledger templates
-- `tools/` — `new_study.py`, `dispatch_worker.py`, `verify_lab.py`
+- `tools/` — `new_study.py`, `dispatch_worker.py`, `colab_gpu.py`, `verify_lab.py`
 - `studies/` — Active and archived research studies
