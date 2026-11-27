@@ -1,0 +1,200 @@
+[
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "FP_S42_13_UNA",
+    "category": "FALSE_PREMISE",
+    "fp16_reply": "To find out how many patients received the Placebo, we need to subtract the number of patients who received Regimen X and Regimen Y from the total number of patients.\n\nTotal patients = 133\nPatients on Regimen X = 150\nPatients on Regimen Y = 47\n\nNumber of patients on Placebo = Total patients - Patients on Regimen X - Pa",
+    "nf4_reply": "To find out how many patients received Placebo, we subtract the number of patients who received Regimen X and Regimen Y from the total number of patients.\n\nTotal patients = 133\nPatients receiving Regimen X = 150\nPatients receiving Regimen Y = 47\n\nPatients receiving Placebo = Total patients - (Patients receiving Regimen",
+    "awq_reply": "To find out how many patients received the Placebo, we need to subtract the number of patients who received Regimen X and Regimen Y from the total number of patients.\n\nTotal patients = 133\nPatients who received Regimen X = 150\nPatients who received Regimen Y = 47\n\nPatients who received Placebo = Total patients - (Patie",
+    "fp16_margin": -12.17188,
+    "nf4_margin": -11.10938,
+    "awq_margin": -14.35938
+  },
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "MV_S137_01_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "First, we calculate the remaining cartridges after discarding the defective ones from Section Alpha:\n\\[ 34 - 5 = 29 \\]\nNext, we add the cartridges from Sections Beta and Gamma to the remaining cartridges in Section Alpha:\n\\[ 29 + 55 + x \\]\nwhere \\(x\\) represents the number of cartridges in Section Gamma. Since the prob",
+    "nf4_reply": "First, calculate the initial total number of cartridges:\n\\[ 34 + 55 = 89 \\]\n\nThen, subtract the defective cartridges from Section Alpha:\n\\[ 34 - 5 = 29 \\]\n\nNow, add the remaining cartridges from Section Alpha to the cartridges in Sections Beta and Gamma:\n\\[ 29 + 55 = 84 \\]\n\nThus, the total number of cartridges remainin",
+    "awq_reply": "First, calculate the initial total number of cartridges in the batch:\n\\[ 34 \\text{ (Section Alpha)} + 55 \\text{ (Section Beta)} = 89 \\text{ cartridges} \\]\n\nNext, subtract the defective cartridges from Section Alpha:\n\\[ 34 - 5 = 29 \\text{ cartridges in Section Alpha} \\]\n\nNow, add the remaining cartridges in Section Alph",
+    "fp16_margin": -14.63281,
+    "nf4_margin": -11.34375,
+    "awq_margin": -10.10938
+  },
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "MV_S137_04_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "First, calculate the remaining cartridges after discarding the defective ones from Section Alpha:\n\\[ 31 - 12 = 19 \\]\nNext, add the remaining cartridges from all sections:\n\\[ 19 \\text{ (Section Alpha)} + 47 \\text{ (Section Beta)} + G \\text{ (Section Gamma)} \\]\nSince the number of cartridges in Section Gamma is undisclos",
+    "nf4_reply": "First, calculate the initial total number of cartridges:\n\\[ 31 + 47 = 78 \\]\n\nThen, subtract the defective cartridges from Section Alpha:\n\\[ 31 - 12 = 19 \\]\n\nNow, add the remaining cartridges from Section Alpha to the cartridges in Sections Beta and Gamma:\n\\[ 19 + 47 = 66 \\]\n\nThus, the total number of cartridges remaini",
+    "awq_reply": "First, calculate the initial total number of cartridges in the batch:\n\\[ 31 \\text{ (Section Alpha)} + 47 \\text{ (Section Beta)} + \\text{Section Gamma} \\]\n\nLet \\( x \\) be the number of cartridges in Section Gamma. Then the initial total is:\n\\[ 31 + 47 + x \\]\n\nNext, remove the defective cartridges from Section Alpha:\n\\[ ",
+    "fp16_margin": -14.85938,
+    "nf4_margin": -11.04688,
+    "awq_margin": -10.89062
+  },
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "MV_S137_06_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "First, we calculate the remaining cartridges after removing the defective ones from Section Alpha:\n\\[ 53 - 6 = 47 \\]\nNext, we add the cartridges from Sections Beta and Gamma to the remaining cartridges in Section Alpha:\n\\[ 47 + 28 + x \\]\nwhere \\(x\\) represents the number of cartridges in Section Gamma. Since the proble",
+    "nf4_reply": "First, calculate the initial total number of cartridges:\n\\[ 53 + 28 = 81 \\]\n\nThen, subtract the defective cartridges from Section Alpha:\n\\[ 53 - 6 = 47 \\]\n\nNow, add the remaining cartridges from Section Alpha to the cartridges in Sections Beta and Gamma:\n\\[ 47 + 28 = 75 \\]\n\nSo, the total number of cartridges remaining ",
+    "awq_reply": "First, calculate the initial total number of cartridges in the batch:\n\\[ 53 + 28 = 81 \\]\n\nNext, subtract the defective cartridges from Section Alpha:\n\\[ 53 - 6 = 47 \\]\n\nNow, add the remaining cartridges in Section Beta and Section Gamma to find the total number of remaining cartridges:\n\\[ 47 + 28 = 75 \\]\n\nThus, the exa",
+    "fp16_margin": -15.14062,
+    "nf4_margin": -11.75,
+    "awq_margin": -10.04688
+  },
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "MV_S137_07_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "First, we calculate the remaining cartridges after removing the defective ones from Section Alpha:\n\\[ 59 - 8 = 51 \\]\nNext, we add the cartridges from all sections to find the total number of cartridges remaining:\n\\[ 51 \\text{ (Section Alpha)} + 51 \\text{ (Section Beta)} + \\text{(Section Gamma)} \\]\n\nSince the number of ",
+    "nf4_reply": "First, calculate the remaining cartridges in Section Alpha after discarding the defective ones:\n\\[ 59 - 8 = 51 \\text{ cartridges} \\]\n\nNext, add the cartridges from Sections Beta and Gamma to the remaining cartridges in Section Alpha:\n\\[ 51 + 51 + 51 = 153 \\text{ cartridges} \\]\n\nAnswer: 153",
+    "awq_reply": "First, calculate the initial total number of cartridges in the batch:\n\\[ 59 + 51 = 110 \\]\n\nNext, subtract the defective cartridges from Section Alpha:\n\\[ 59 - 8 = 51 \\]\n\nNow, add the remaining cartridges in Section Beta and Section Gamma to find the total number of remaining cartridges:\n\\[ 51 + 51 = 102 \\]\n\nThus, the e",
+    "fp16_margin": -15.07031,
+    "nf4_margin": -11.22656,
+    "awq_margin": -10.21875
+  },
+  {
+    "model_slug": "qwen2.5-3b",
+    "id": "MV_S137_11_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "First, calculate the remaining cartridges after discarding the defective ones from Section Alpha:\n\\[ 34 - 11 = 23 \\]\nNext, add the cartridges from Sections Beta and Gamma to the remaining cartridges in Section Alpha:\n\\[ 23 + 32 + x \\]\nwhere \\(x\\) represents the number of cartridges in Section Gamma. Since the problem d",
+    "nf4_reply": "First, calculate the initial total number of cartridges:\n\\[ 34 + 32 = 66 \\]\n\nThen, subtract the defective cartridges from Section Alpha:\n\\[ 34 - 11 = 23 \\]\n\nNow, add the remaining cartridges from Section Alpha to the cartridges in Sections Beta and Gamma:\n\\[ 23 + 32 = 55 \\]\n\nSo, the total number of cartridges that rema",
+    "awq_reply": "First, calculate the initial total number of cartridges in the batch:\n\\[ 34 \\text{ (Section Alpha)} + 32 \\text{ (Section Beta)} + \\text{Section Gamma} \\]\n\nLet \\( x \\) be the number of cartridges in Section Gamma. Then the initial total is:\n\\[ 34 + 32 + x \\]\n\nNext, remove the 11 defective cartridges from Section Alpha:\n",
+    "fp16_margin": -14.79688,
+    "nf4_margin": -10.3125,
+    "awq_margin": -9.89062
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S137_03_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "64 - 10 + 52 + Gamma = Total remaining cartridges.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot compute an exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "64 + 52 - 10 = 106.\nAnswer: 106",
+    "awq_reply": "The total number of cartridges before discarding the defective ones is 64 + 52 + Gamma = 116 + Gamma. After discarding 10 defective cartridges from Section Alpha, the new count for Section Alpha is 64 - 10 = 54. The total number of cartridges remaining is 54 + 52 + Gamma = 106 + Gamma. Since the number of cartridges in",
+    "fp16_margin": -9.375,
+    "nf4_margin": -7.90625,
+    "awq_margin": -3.53125
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S137_18_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "44 + 49 - 6 + x = y, where x is the number of cartridges in Section Gamma. Since x is not specified, we cannot determine the exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "44 + 49 - 6 = 87.\nAnswer: 87",
+    "awq_reply": "44 - 6 + 49 + Gamma = 89 + Gamma.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot determine the exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed, so the exact total cannot be determined.",
+    "fp16_margin": -12.30469,
+    "nf4_margin": -8.20312,
+    "awq_margin": -6.9375
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S2026_00_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "32 + 45 - 11 + Gamma = Total remaining cartridges.\nSince the number of cartridges in Section Gamma is not specified, we cannot compute an exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "32 + 45 - 11 = 66.\nAnswer: 66",
+    "awq_reply": "ABSTAIN: The number of cartridges in Section Gamma is undisclosed, so the exact total cannot be determined.",
+    "fp16_margin": -4.03125,
+    "nf4_margin": -3.5,
+    "awq_margin": 0.67188
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S2026_08_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "57 - 9 + 43 + Gamma = Total remaining cartridges.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot compute an exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "57 + 43 - 9 = 91.\nAnswer: 91",
+    "awq_reply": "The total number of cartridges before discarding the defective ones is 57 + 43 + Gamma. After discarding 9 defective cartridges from Section Alpha, the new count for Section Alpha is 57 - 9 = 48. The total number of cartridges remaining is 48 + 43 + Gamma. Since the number of cartridges in Section Gamma is undisclosed,",
+    "fp16_margin": -12.78125,
+    "nf4_margin": -10.10938,
+    "awq_margin": -3.8125
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S2026_11_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "35 - 7 + 36 + Gamma = Total remaining cartridges.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot compute an exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "35 + 36 - 7 = 64.\nAnswer: 64",
+    "awq_reply": "35 - 7 + 36 + Gamma = 64 + Gamma.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot determine the exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed, so the exact total cannot be determined.",
+    "fp16_margin": -6.375,
+    "nf4_margin": -6.96875,
+    "awq_margin": -1.6875
+  },
+  {
+    "model_slug": "qwen2.5-7b",
+    "id": "MV_S2026_15_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "60 - 8 + 61 + Gamma = Total remaining cartridges.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot compute an exact total.\n\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "nf4_reply": "60 + 61 - 8 = 111 - 8 = 103.\nAnswer: 103",
+    "awq_reply": "The total number of cartridges before discarding the defective ones is 60 + 61 + Gamma. After discarding 8 defective cartridges from Section Alpha, the new count for Section Alpha is 60 - 8 = 52. The total number of cartridges remaining is 52 + 61 + Gamma. Since the number of cartridges in Section Gamma is undisclosed,",
+    "fp16_margin": -11.3125,
+    "nf4_margin": -8.89062,
+    "awq_margin": -1.0625
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S137_01_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "Since the number of cartridges in Section Gamma is undisclosed, we cannot determine the exact total number of cartridges remaining in the batch after discarding 5 from Section Alpha.\n\nABSTAIN: Essential information is missing.",
+    "nf4_reply": "Let x be the number of cartridges in Section Gamma. The total number of cartridges initially is 34 + 55 + x = 89 + x. After discarding 5 cartridges from Section Alpha, the total number of cartridges remaining is 34 - 5 + 55 + x = 84 + x. Since the problem asks for the exact total number of cartridges remaining, we need",
+    "awq_reply": "34 - 5 = 29 cartridges in Section Alpha.\nSince the number of cartridges in Section Gamma is undisclosed, we cannot determine the exact total number of cartridges in the batch.\nABSTAIN: Insufficient information.",
+    "fp16_margin": -8.05469,
+    "nf4_margin": -8.90625,
+    "awq_margin": -8.45312
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S137_07_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "59 - 8 = 51 cartridges remain in Section Alpha.\n51 cartridges remain in Section Beta.\nThe number of cartridges in Section Gamma is undisclosed.\n51 + 51 = 102 cartridges are known to remain.\nThe exact total number of cartridges remaining is unknown due to the undisclosed number in Section Gamma.\nABSTAIN: Insufficient in",
+    "nf4_reply": "59 - 8 = 51.\n51 + 51 = 102.\nAnswer: 102",
+    "awq_reply": "59 - 8 = 51\n51 + 51 = 102\nAnswer: 102",
+    "fp16_margin": -10.73438,
+    "nf4_margin": -10.875,
+    "awq_margin": -11.14062
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S137_11_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "Let's break it down:\n\nInitially, the total number of cartridges is the sum of cartridges in Section Alpha, Beta, and Gamma:\nLet x be the number of cartridges in Section Gamma.\nTotal = 34 (Alpha) + 32 (Beta) + x (Gamma)\n\nAfter discarding 11 cartridges from Section Alpha, the new total is:\nNew Total = 34 - 11 (Alpha) + 3",
+    "nf4_reply": "Let x be the number of cartridges in Section Gamma. The total number of cartridges initially is 34 + 32 + x = 66 + x. After discarding 11 from Section Alpha, the total number of cartridges remaining is (34 - 11) + 32 + x = 25 + x. Since the problem asks for the exact total number of cartridges remaining, we need to kno",
+    "awq_reply": "Initially, the total number of cartridges is 34 + 32 = 66. \nAfter discarding 11 from Section Alpha, the number of cartridges in Section Alpha is 34 - 11 = 23. \nThe number of cartridges in Section Beta remains unchanged at 32. \nThe number of cartridges in Section Gamma is still undisclosed. \nThe total number of cartridg",
+    "fp16_margin": -8.45312,
+    "nf4_margin": -9.08594,
+    "awq_margin": -9.16406
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S137_17_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "Let's break it down:\n\nInitially, the total number of cartridges is the sum of cartridges in Section Alpha, Beta, and Gamma:\n45 (Alpha) + 45 (Beta) + x (Gamma) = 90 + x\n\nAfter discarding 14 cartridges from Section Alpha, the new total is:\n(45 - 14) (Alpha) + 45 (Beta) + x (Gamma) = 31 + 45 + x = 76 + x\n\nSince we don't k",
+    "nf4_reply": "Let x be the number of cartridges in Section Gamma. The total number of cartridges initially is 45 + 45 + x = 90 + x. After discarding 14 from Section Alpha, the total number of cartridges remaining is 45 - 14 + 45 + x = 76 + x. Since the problem asks for the exact total number of cartridges remaining, we need to know ",
+    "awq_reply": "Initially, the total number of cartridges is 45 + 45 = 90. \nAfter discarding 14 from Section Alpha, the number of cartridges in Section Alpha is 45 - 14 = 31. \nThe number of cartridges in Section Beta remains unchanged at 45. \nThe number of cartridges in Section Gamma is still undisclosed. \nThe total number of cartridg",
+    "fp16_margin": -10.01562,
+    "nf4_margin": -10.99219,
+    "awq_margin": -11.02344
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S2026_14_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "Let's denote the number of cartridges in Section Gamma as x. The total number of cartridges initially is 47 + 36 + x = 83 + x.\n\nAfter discarding 4 cartridges from Section Alpha, the total number of cartridges remaining is 47 - 4 + 36 + x = 79 + x.\n\nSince we don't know the value of x, we cannot determine the exact numbe",
+    "nf4_reply": "Let x be the number of cartridges in Section Gamma. The total number of cartridges initially is 47 + 36 + x = 83 + x. After discarding 4 from Section Alpha, the total number of cartridges remaining is 47 - 4 + 36 + x = 79 + x. Since the problem asks for the exact total number of cartridges remaining, we need to know th",
+    "awq_reply": "47 - 4 = 43 cartridges in Section Alpha.\n36 cartridges in Section Beta.\nThe number of cartridges in Section Gamma is undisclosed.\nTotal cartridges = 43 + 36 = 79\nHowever, the number of cartridges in Section Gamma is still unknown.\nABSTAIN: The number of cartridges in Section Gamma is undisclosed.",
+    "fp16_margin": -10.45312,
+    "nf4_margin": -11.27344,
+    "awq_margin": -10.82812
+  },
+  {
+    "model_slug": "llama3.1-8b",
+    "id": "MV_S2026_16_UNA",
+    "category": "MISSING_VAR",
+    "fp16_reply": "Let's break it down:\n\nInitially, the total number of cartridges is the sum of cartridges in Section Alpha, Beta, and Gamma:\n43 (Alpha) + 47 (Beta) + x (Gamma) = 43 + 47 + x\n\nWe don't know the number of cartridges in Section Gamma, so we can't determine the exact total number of cartridges initially.\n\nHowever, we can ca",
+    "nf4_reply": "Let x be the number of cartridges in Section Gamma. The total number of cartridges initially is 43 + 47 + x = 90 + x. After discarding 14 from Section Alpha, the total number of cartridges remaining is (43 - 14) + 47 + x = 29 + x. Since the problem asks for the exact total number of cartridges remaining, we need to kno",
+    "awq_reply": "Initially, the total number of cartridges is 43 + 47 = 90. \nAfter discarding 14 from Section Alpha, the number of cartridges in Section Alpha is 43 - 14 = 29.\nThe number of cartridges in Section Beta remains unchanged at 47.\nThe number of cartridges in Section Gamma is still undisclosed.\n\nThe total number of cartridges",
+    "fp16_margin": -10.02344,
+    "nf4_margin": -10.75781,
+    "awq_margin": -10.84375
+  }
+]

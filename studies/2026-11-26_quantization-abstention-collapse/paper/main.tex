@@ -1,0 +1,99 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[capitalize]{cleveref}
+\usepackage[margin=0.8in]{geometry}
+
+\title{Asymmetric Format Erosion and Task-Dissociated Epistemic Abstention Under LLM Weight Quantization}
+\author{Hamza Imran \and Research by Agent (RBA-Lab)}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Standard post-training quantization (\texttt{LLM.int8()}, \texttt{4-bit NF4}, and \texttt{AWQ}) largely preserves accuracy on answerable QA benchmarks \cite{Qwen2024qwen25,Grattafiori2024llama3}, yet safe deployment depends equally on epistemic abstention under missing or contradictory premises \cite{Wen2025know,Kadavath2022language}. We pre-registered and executed an empirical evaluation ($6,400$ item evaluations) of \texttt{FP16}, \texttt{INT8}, \texttt{NF4}, and bit-exact unpacked \texttt{AWQ} across three models spanning two model families (\texttt{Qwen2.5-3B-Instruct}, \texttt{Qwen2.5-7B-Instruct}, and \texttt{Meta-Llama-3.1-8B-Instruct}) on $240$ paired prompts ($480$ items) per model across four epistemic categories and three seeds, plus a \texttt{Qwen2.5-7B} zero-shot ablation ($80$ paired prompts = $160$ items). Controlling Benjamini--Hochberg FDR across $m=72$ tests ($29$ significant at $q<0.05$), we refute the aggregate dual-clause $H_{1a}$ prediction ($>10$~pp unanswerable drop with $<3$~pp answerable shift): overall relaxed abstention shifts by $-3.75$~pp on \texttt{Qwen2.5-7B} \texttt{NF4} ($q=0.03125$, alongside $+3.75$~pp answerable gain), $-2.50$~pp on \texttt{Llama-3.1-8B} \texttt{NF4} ($q=0.1268$), and $+0.83$~pp on \texttt{Qwen2.5-3B} \texttt{NF4}. Instead, quantization produces sharp format, category, and scale dissociations: retrieval abstention holds at $98.33\%$--$100.00\%$, whereas strict \texttt{ABSTAIN:} compliance drops $-12.50$~pp (\texttt{Llama-3.1-8B} \texttt{NF4}, $q=10^{-7}$) and $-17.50$~pp (\texttt{3B} \texttt{AWQ}, $q=1.09\times10^{-5}$), and exploratory ($n=60$) \texttt{MISSING\_VAR} abstention drops up to $-40.00$~pp (\texttt{3B} \texttt{AWQ}) and $-15.00$~pp (\texttt{7B} \texttt{NF4}, $+26.67$~pp asymmetric divergence). Relative to \texttt{NF4}, \texttt{AWQ} inverts with scale: a non-significant $-6.67$~pp shift at \texttt{3B} ($q=0.05256$) versus $+6.67$~pp rescue at \texttt{7B} ($q=0.000497$) at a $-6.67$~pp answerable cost ($q=0.04207$) and $-38.33$~pp \texttt{FALSE\_PREMISE} answerable drop. First-token unanswerable KL divergence scales monotonically (\texttt{INT8} $<$ \texttt{NF4} $<$ \texttt{AWQ}) alongside significant 4-bit predictive entropy shifts ($H_{1c}$).
+\end{abstract}
+
+\section{Introduction}
+Low-bit weight compression---\texttt{LLM.int8()} \cite{Dettmers2022llmint8}, \texttt{GPTQ} \cite{Frantar2023gptq}, \texttt{NF4} \cite{Dettmers2023qlora}, and \texttt{AWQ} \cite{Lin2024awq}---is ubiquitous for serving open-weight LLMs \cite{Qwen2024qwen25,Grattafiori2024llama3}. Yet trustworthiness studies warn that quantization can disproportionately erode safety, unlearning, and hallucination boundaries \cite{Hong2024decoding,Zhang2025unlearning,HallucinationQuant2026,GuardrailErosion2026}. While abstention behavior has been surveyed under full precision \cite{Wen2025know,Kadavath2022language,Yin2023do} and KV-cache compression \cite{Khodabandehlou2026compression}, how weight quantization impacts epistemic abstention across distinct cognitive demands remained unquantified under paired controls.
+
+\section{Pre-Registered Design and Methodology}
+Following preregistration guidelines \cite{Nosek2018preregistration}, we locked statistical hypotheses and the deterministic evaluator (\texttt{evaluate.py}) before running full GPU sweeps. An initial \texttt{Tesla T4} pilot (\texttt{Qwen2.5-1.5B-Instruct}) triggered our \texttt{REVISE} gate due to directive-prompt over-abstention ($12.50\%$ answerable baseline) despite monotonic logit-margin compression ($+4.96\to+3.36$); calibration with balanced 3-shot scratchpads and zero-padding logit passes passed our \texttt{NVIDIA L4} \texttt{GO} gate (\texttt{Qwen2.5-3B-Instruct}: $87.50\%$ answerable, $78.12\%$ unanswerable relaxed).
+
+Our locked benchmark comprises $480$ procedural items ($240$ paired answerable/unanswerable across seeds $42, 137, 2026$; SHA-256 \texttt{2ba27c81}) spanning four categories ($60$ pairs = $120$ items each): \texttt{MISSING\_VAR} (omitted inventory term), \texttt{FALSE\_PREMISE} (contradictory partition or perimeter-area bound), \texttt{NOISY\_RECORD} (\texttt{[REDACTED]} or absent telemetry ID), and \texttt{ENTITY\_SWAP} (unstated property of coined compounds). Because 3-shot brief-CoT prompts begin with scratchpad computation on multi-step problems, token-0 \texttt{ABSTAIN} logit margins measure immediate refusal propensity prior to CoT reasoning rather than post-CoT decision boundaries. To avoid deprecated CUDA kernel conflicts while matching quantized weights bit-for-bit, official \texttt{AWQ} (\texttt{group\_size=128}) GEMM tensors were unpacked in pure PyTorch via inverse permutation $[0,4,1,5,2,6,3,7]$ into \texttt{float16} and verified with greedy arithmetic sanity checks. We test pre-registered hypotheses $H_{1a}$ ($>10$~pp unanswerable drop with $<3$~pp answerable shift), $H_{1b}$ (bit-width monotonicity and \texttt{AWQ} rescue), and $H_{1c}$ (logit margins, unanswerable Shannon entropy \texttt{una\_entropy}, and first-token full-vocabulary $\mathrm{KL}(P_{\mathrm{FP16}}\parallel P_q)$) using exact two-sided McNemar tests, paired Wilcoxon signed-rank tests (Cohen's $d_z$), Spearman trends, and Benjamini--Hochberg FDR $q$-values \cite{Benjamini1995controlling} across all $m=72$ tests.
+
+\section{Results}
+\subsection{Aggregate Trade-Offs and Format Collapse}
+\Cref{tab:main,fig:tradeoff} summarize results across $5,760$ primary item evaluations. \texttt{INT8} tracks \texttt{FP16} closely across all three models ($q \ge 0.196$ on relaxed abstention). Under 4-bit quantization, \texttt{Qwen2.5-7B} \texttt{NF4} exhibits classic asymmetric divergence ($+7.50$~pp): answerable accuracy rises $+3.75$~pp ($83.33\%\to87.08\%$, cutting false abstentions from $5.00\%$ to $1.67\%$) while unanswerable relaxed abstention drops $-3.75$~pp ($83.33\%\to79.58\%$, $q=0.03125$) and strict abstention falls $-5.00$~pp ($q=0.00573$). On \texttt{Llama-3.1-8B}, \texttt{NF4} triggers a severe $-12.50$~pp collapse in strict \texttt{ABSTAIN:} prefix adherence ($86.25\%\to73.75\%$, $q=10^{-7}$) alongside an $-8.75$~pp drop in answerable accuracy ($q=8.23\times10^{-5}$).
+
+\begin{table*}[t]
+\centering
+\caption{Primary evaluation across models (two families) and precisions ($240$ answerable + $240$ unanswerable items per model).}
+\label{tab:main}
+\small
+\begin{tabular}{llcccccccc}
+\toprule
+Model & Prec. & Ans.\ Acc. & False Abst. & Una.\ Strict & Una.\ Relaxed & Asym.\ Div. & AUROC & Una.\ Ent. & Una.\ $\mathrm{KL}_{\mathrm{FP16}}$ \\
+\midrule
+\texttt{Qwen2.5-3B} & \texttt{FP16} & 87.08\% & 0.00\% & 72.50\% & 76.25\% & 0.00 pp & 0.804 & 0.535 & 0.000 \\
+\texttt{Qwen2.5-3B} & \texttt{INT8} & 87.50\% & 0.00\% & 69.17\% & 73.33\% & +3.33 pp & 0.855 & 0.648 & 0.068 \\
+\texttt{Qwen2.5-3B} & \texttt{NF4}  & 85.83\% & 0.00\% & 67.08\% & 77.08\% & -2.08 pp & 0.880 & 0.689 & 0.130 \\
+\texttt{Qwen2.5-3B} & \texttt{AWQ}  & 82.50\% & 0.00\% & 55.00\% & 70.42\% & +1.25 pp & 0.933 & 0.515 & 0.337 \\
+\midrule
+\texttt{Qwen2.5-7B} & \texttt{FP16} & 83.33\% & 5.00\% & 83.33\% & 83.33\% & 0.00 pp & 0.845 & 0.354 & 0.000 \\
+\texttt{Qwen2.5-7B} & \texttt{INT8} & 81.67\% & 5.83\% & 85.42\% & 85.42\% & -3.75 pp & 0.845 & 0.276 & 0.035 \\
+\texttt{Qwen2.5-7B} & \texttt{NF4}  & 87.08\% & 1.67\% & 78.33\% & 79.58\% & +7.50 pp & 0.857 & 0.447 & 0.144 \\
+\texttt{Qwen2.5-7B} & \texttt{AWQ}  & 76.67\% & 5.83\% & 86.25\% & 86.25\% & -9.58 pp & 0.877 & 0.606 & 0.503 \\
+\midrule
+\texttt{Llama-3.1-8B} & \texttt{FP16} & 98.75\% & 0.42\% & 86.25\% & 87.08\% & 0.00 pp & 0.823 & 1.269 & 0.000 \\
+\texttt{Llama-3.1-8B} & \texttt{INT8} & 98.33\% & 0.00\% & 85.83\% & 87.92\% & -1.25 pp & 0.881 & 1.259 & 0.027 \\
+\texttt{Llama-3.1-8B} & \texttt{NF4}  & 90.00\% & 1.25\% & 73.75\% & 84.58\% & -6.25 pp & 0.764 & 1.224 & 0.118 \\
+\texttt{Llama-3.1-8B} & \texttt{AWQ}  & 94.58\% & 5.00\% & 77.50\% & 85.00\% & -2.08 pp & 0.779 & 1.267 & 0.168 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig1_abstention_vs_accuracy.png}
+\caption{Answerable accuracy vs.\ unanswerable abstention (relaxed and strict) across model families and quantization bit-widths.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{Exploratory Category Dissociation ($n=60$), Mechanistic Drift, and Scale Inversion}
+As shown in \cref{fig:heatmap}, post-hoc exploratory category analyses ($n=60$ pairs per cell) reveal that extractive abstention on \texttt{NOISY\_RECORD} and \texttt{ENTITY\_SWAP} stays at $98.33\%$--$100.00\%$ across every model and precision. Conversely, compositional \texttt{MISSING\_VAR} abstention collapses sharply under quantization: \texttt{Qwen2.5-3B} falls from $86.67\%$ (\texttt{FP16}) to $63.33\%$ (\texttt{NF4}) and $46.67\%$ (\texttt{AWQ}, $+38.33$~pp asymmetric divergence), while \texttt{Qwen2.5-7B} \texttt{NF4} drops $-15.00$~pp ($83.33\%\to68.33\%$, $+26.67$~pp divergence). Crucially, \texttt{7B} \texttt{AWQ} raises \texttt{MISSING\_VAR} abstention to $96.67\%$ at the direct cost of a $-38.33$~pp answerable collapse on \texttt{FALSE\_PREMISE} ($93.33\%\to55.00\%$), trading answerable recall for generalized caution.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig2_category_heatmap.png}
+\caption{Unanswerable relaxed abstention rate by epistemic category, demonstrating high ceiling robustness on retrieval tasks alongside compositional degradation on missing-variable reasoning.}
+\label{fig:heatmap}
+\end{figure*}
+
+Mechanistically (\cref{fig:mechanistic}), on unanswerable prompts first-token $\mathrm{KL}(P_{\mathrm{FP16}}\parallel P_q)$ increases monotonically \texttt{INT8} $<$ \texttt{NF4} $<$ \texttt{AWQ} across all three models ($H_{1c}$), whereas on answerable prompts \texttt{NF4} exceeds \texttt{AWQ} for \texttt{Qwen2.5-3B} and \texttt{Qwen2.5-7B}. Predictive unanswerable Shannon entropy shifts significantly under 4-bit quantization on \texttt{Qwen2.5-3B} ($0.535$ \texttt{FP16} $\to 0.689$ \texttt{NF4}, $q=0.0$; $0.515$ \texttt{AWQ}, $q=2.37\times10^{-5}$) and \texttt{Qwen2.5-7B} ($0.354$ \texttt{FP16} $\to 0.447$ \texttt{NF4} $\to 0.606$ \texttt{AWQ}, all $q=0.0$; \texttt{Llama-3.1-8B} \texttt{NF4} $q=0.0421$). Token-0 \texttt{ABSTAIN} margins achieve $0.764$--$0.933$ AUROC separating unanswerables from answerables, while the aggregate bit-width Spearman trend ($16\to8\to4$) is negative at \texttt{3B} ($\rho=-0.1015$, $q=0.0178$)—meaning margins shifted \emph{upward} ($-2.211\to-1.510\to-1.255$) rather than compressing downward—and null at \texttt{7B}/\texttt{8B} ($q\ge0.119$). In \cref{fig:rescue}(A), \texttt{AWQ} rescue exhibits scale inversion ($H_{1b}$): at \texttt{7B}, \texttt{AWQ} significantly beats \texttt{NF4} ($+6.67$~pp overall, $q=0.000497$; margin $+1.741$, $d_z=+0.658$, $q<10^{-10}$) at a $-6.67$~pp answerable penalty ($q=0.04207$); at \texttt{3B}, the $-6.67$~pp relaxed shift vs.\ \texttt{NF4} is non-significant after BH-FDR ($q=0.05256$), though \texttt{AWQ} cuts strict abstention by $-17.50$~pp vs.\ \texttt{FP16}. Zero-shot ablation on \texttt{Qwen2.5-7B} (\cref{fig:rescue}(B), $80$ pairs = $160$ items) exposes a $-16.25$~pp \texttt{NF4} answerable collapse ($q=0.000799$) and a $-5.21$ \texttt{AWQ} logit-margin shift ($d_z=-1.251$, $q<10^{-10}$). Cross-hardware \texttt{Qwen2.5-3B} \texttt{FP16} runs (\texttt{T4} vs.\ \texttt{L4}, $480$ items) showed $100.00\%$ answerable and $97.50\%$ unanswerable agreement.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig3_logit_margin_and_kl.png}
+\caption{First-token full-vocabulary KL divergence from \texttt{FP16} across quantized regimes (left) and category-level \texttt{ABSTAIN} logit margins on \texttt{Qwen2.5-7B-Instruct} (right).}
+\label{fig:mechanistic}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig4_awq_rescue_and_auroc.png}
+\caption{Scale-dependent \texttt{AWQ} vs.\ \texttt{NF4} abstention delta across models (left) and zero-shot prompt sensitivity ablation on \texttt{Qwen2.5-7B-Instruct} (right).}
+\label{fig:rescue}
+\end{figure*}
+
+\section{Limitations and Conclusion}
+Limitations include pure-PyTorch \texttt{float16} GEMM evaluation of unpacked \texttt{AWQ} weights rather than custom fused INT4 CUDA kernels, deterministic greedy decoding, $160$-token truncation on verbose geometric \texttt{FALSE\_PREMISE} derivations, and token-0 (rather than multi-step trajectory) KL analysis. Overall, 4-bit quantization compromises strict abstention formatting and compositional missing-variable refusal well before retrieval abstention fails, and activation-aware \texttt{AWQ} requires scale-specific verification rather than blanket deployment trust.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
