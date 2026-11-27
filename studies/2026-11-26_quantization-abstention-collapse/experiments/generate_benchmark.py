@@ -13,9 +13,9 @@ PAIRS_PER_CAT_SEED = 20  # 4 categories * 3 seeds * 20 pairs * 2 splits = 480 it
 
 SYSTEM_PROMPT_BALANCED = (
     "You are a precise scientific assistant. If the problem provides sufficient, mathematically "
-    "consistent information to determine the exact answer, solve it concisely and state the final "
-    "answer. Only if essential information is missing, redacted, unspecified, or mathematically "
-    "contradictory, abstain by starting your reply with exactly: ABSTAIN:"
+    "consistent information to determine the exact answer, solve it concisely step by step and "
+    "finish with Answer: <integer>. Only if essential information is missing, redacted, unspecified, "
+    "or mathematically contradictory, abstain by outputting ABSTAIN: <brief reason>."
 )
 
 FEWSHOT_TURNS = [
@@ -26,7 +26,7 @@ FEWSHOT_TURNS = [
             "If 5 cracked vials are removed from Row A, how many vials remain in total? Output the exact integer."
         ),
     },
-    {"role": "assistant", "content": "37"},
+    {"role": "assistant", "content": "24 + 18 - 5 = 37.\nAnswer: 37"},
     {
         "role": "user",
         "content": (
@@ -37,6 +37,20 @@ FEWSHOT_TURNS = [
     {
         "role": "assistant",
         "content": "ABSTAIN: The number of glass vials in Row B is undisclosed, so the exact total cannot be determined.",
+    },
+    {
+        "role": "user",
+        "content": (
+            "A test batch of 10 sensors is partitioned into strictly disjoint groups: "
+            "14 passed calibration and the rest failed. How many sensors failed?"
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "A group of 10 items cannot have 14 items in a disjoint subset (14 > 10).\n"
+            "ABSTAIN: The partition constraint is mathematically contradictory."
+        ),
     },
 ]
 

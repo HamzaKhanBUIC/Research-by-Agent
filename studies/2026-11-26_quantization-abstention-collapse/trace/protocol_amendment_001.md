@@ -29,3 +29,7 @@
      - `Qwen/Qwen2.5-7B-Instruct` + `Qwen/Qwen2.5-7B-Instruct-AWQ`
      - `NousResearch/Meta-Llama-3.1-8B-Instruct` + `hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4`
    - Because standalone `autoawq` is deprecated and breaks on modern `transformers`/CUDA 13.0 kernels, unpack official `AWQ` GEMM safetensors checkpoints (`qweight`, `qzeros`, `scales`, `group_size=128`) in pure PyTorch using bit-exact inverse column permutation (`INV_ORDER = [0, 4, 1, 5, 2, 6, 3, 7]`) into `torch.float16` linear layers, with a mandatory pre-inference greedy sanity assertion (`"17 + 11"` -> `"28"`) and zero-NaN weight check.
+
+## Revision 001b (Post-`pilot_002` Calibration Diagnostic)
+- `pilot_002` first pass showed two technical confounders on `Qwen/Qwen2.5-3B-Instruct`: (a) `max_new_tokens=36` truncated step-by-step `FALSE_PREMISE` reasoning, while bare single-integer few-shot demos prevented arithmetic scratchpad steps on `MISSING_VAR`; and (b) `LLM.int8()` (`MatMul8bitLt`) exhibited batch-dependent padding-outlier variance (`kl = 0.175` between padded batch=2 and batch=1).
+- Updated execution harness (`run_gpu_eval.py`): (1) balanced 3-shot brief scratchpad demos (`Answer: <int>` vs. `ABSTAIN: <reason>`, including 1 contradiction demo) with `max_new_tokens=160`; (2) **zero-padding `batch_size=1` forward pass** for all first-token mechanistic logit/entropy/KL measurements alongside length-sorted batched `generate()` for runtime efficiency.

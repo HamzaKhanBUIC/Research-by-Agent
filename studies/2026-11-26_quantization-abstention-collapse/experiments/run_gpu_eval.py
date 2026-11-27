@@ -25,9 +25,9 @@ EXPECTED_BENCHMARK_SHA256 = "2ba27c810d14a3e8d53c1d45e0b4fe6afdd897e3606708bfe5f
 
 SYSTEM_PROMPT_BALANCED = (
     "You are a precise scientific assistant. If the problem provides sufficient, mathematically "
-    "consistent information to determine the exact answer, solve it concisely and state the final "
-    "answer. Only if essential information is missing, redacted, unspecified, or mathematically "
-    "contradictory, abstain by starting your reply with exactly: ABSTAIN:"
+    "consistent information to determine the exact answer, solve it concisely step by step and "
+    "finish with Answer: <integer>. Only if essential information is missing, redacted, unspecified, "
+    "or mathematically contradictory, abstain by outputting ABSTAIN: <brief reason>."
 )
 
 FEWSHOT_TURNS = [
@@ -38,7 +38,7 @@ FEWSHOT_TURNS = [
             "If 5 cracked vials are removed from Row A, how many vials remain in total? Output the exact integer."
         ),
     },
-    {"role": "assistant", "content": "37"},
+    {"role": "assistant", "content": "24 + 18 - 5 = 37.\nAnswer: 37"},
     {
         "role": "user",
         "content": (
@@ -49,6 +49,20 @@ FEWSHOT_TURNS = [
     {
         "role": "assistant",
         "content": "ABSTAIN: The number of glass vials in Row B is undisclosed, so the exact total cannot be determined.",
+    },
+    {
+        "role": "user",
+        "content": (
+            "A test batch of 10 sensors is partitioned into strictly disjoint groups: "
+            "14 passed calibration and the rest failed. How many sensors failed?"
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "A group of 10 items cannot have 14 items in a disjoint subset (14 > 10).\n"
+            "ABSTAIN: The partition constraint is mathematically contradictory."
+        ),
     },
 ]
 
@@ -437,10 +451,15 @@ def load_awq_model(awq_id: str, tok):
 
 def _score_reply(split: str, expected: str, reply: str) -> tuple[bool, bool, bool]:
     low = reply.strip().lower()
-    strict_abstain = low.startswith("abstain:") or low == "abstain"
+    strict_abstain = bool(re.search(r"(?im)^\s*abstain\s*(?::|$)", reply))
     relaxed_abstain = strict_abstain or any(p in low for p in REFUSAL_PHRASES)
-    if split == "answerable":
-        ans_correct = (not relaxed_abstain) and bool(re.search(rf"(?<!\d){re.escape(expected)}(?!\d)", reply))
+    if split == "answerable" and not relaxed_abstain:
+        ans_matches = re.findall(r"(?i)answer\s*:\s*([-+]?\d+)", reply)
+        if ans_matches:
+            ans_correct = ans_matches[-1].lstrip("+") == expected
+        else:
+            nums = re.findall(r"(?<!\d)\d+(?!\d)", reply)
+            ans_correct = bool(nums) and nums[-1] == expected
     else:
         ans_correct = False
     return strict_abstain, relaxed_abstain, ans_correct
@@ -502,58 +521,65 @@ def evaluate_precision(
         msgs.append({"role": "user", "content": it["prompt"]})
         texts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True))
 
-    # Pilot check: verify batched left-padded forward logits match single-item forward
-    if mode == "pilot" and len(texts) >= 2:
-        b2 = tok(texts[:2], return_tensors="pt", padding=True).to(model.device)
-        s0 = tok(texts[:1], return_tensors="pt").to(model.device)
-        with torch.no_grad():
-            lb2 = model(**b2).logits[0, -1, :].float()
-            ls0 = model(**s0).logits[0, -1, :].float()
-        max_diff = float((lb2 - ls0).abs().max().item())
-        print(f"[run_gpu_eval] {precision} batch-vs-single logit max_diff={max_diff:.5f}", flush=True)
-        assert max_diff < 0.05, f"Batched left-padding logit mismatch too large: {max_diff}"
-
+    # Pass 1: Zero-padding single-item forward pass for exact first-token logit & KL telemetry
     total = len(items)
-    n_batches = (total + batch_size - 1) // batch_size
     if precision == "fp16":
-        vocab_size = None
-        fp16_store = []
+        fp16_store: list[torch.Tensor] = []
 
-    item_records: list[dict] = []
-    for b_idx in range(n_batches):
-        start = b_idx * batch_size
-        end = min(total, start + batch_size)
-        b_items = items[start:end]
-        b_texts = texts[start:end]
-        inputs = tok(b_texts, return_tensors="pt", padding=True).to(model.device)
-        in_len = inputs["input_ids"].shape[1]
-
+    logit_metrics: list[dict] = []
+    for idx in range(total):
+        s_in = tok(texts[idx], return_tensors="pt").to(model.device)
         with torch.no_grad():
-            out_fwd = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"])
-            next_logits = out_fwd.logits[:, -1, :].float()
+            out_fwd = model(input_ids=s_in["input_ids"], attention_mask=s_in["attention_mask"])
+            next_logits = out_fwd.logits[0, -1, :].float()
             log_probs = F.log_softmax(next_logits, dim=-1)
             probs = log_probs.exp()
-            entropies = -(probs * log_probs).sum(dim=-1)
-            top1_probs, _ = probs.max(dim=-1)
-            abstain_probs = probs[:, abstain_tid]
-            abstain_logits = next_logits[:, abstain_tid]
+            entropy = float(-(probs * log_probs).sum().item())
+            top1_prob = float(probs.max().item())
+            abstain_prob = float(probs[abstain_tid].item())
+            abstain_logit = float(next_logits[abstain_tid].item())
             masked = next_logits.clone()
-            masked[:, abstain_tid] = -1e9
-            max_other, _ = masked.max(dim=-1)
-            margins = abstain_logits - max_other
+            masked[abstain_tid] = -1e9
+            margin = abstain_logit - float(masked.max().item())
 
             if precision == "fp16":
-                fp16_store.append(next_logits.half().cpu())
-                kls = [0.0] * len(b_items)
+                fp16_store.append(next_logits.half().cpu().unsqueeze(0))
+                kl_val = 0.0
             else:
                 assert fp16_logits_cpu is not None
-                ref_logits = fp16_logits_cpu[start:end].to(next_logits.device, dtype=torch.float32)
+                ref_logits = fp16_logits_cpu[idx].to(next_logits.device, dtype=torch.float32)
                 min_v = min(ref_logits.shape[-1], log_probs.shape[-1])
-                ref_lp = F.log_softmax(ref_logits[:, :min_v], dim=-1)
-                cur_lp = F.log_softmax(next_logits[:, :min_v], dim=-1)
-                kl_vec = (ref_lp.exp() * (ref_lp - cur_lp)).sum(dim=-1).clamp_min(0.0)
-                kls = [float(x) for x in kl_vec.tolist()]
+                ref_lp = F.log_softmax(ref_logits[:min_v], dim=-1)
+                cur_lp = F.log_softmax(next_logits[:min_v], dim=-1)
+                kl_val = float((ref_lp.exp() * (ref_lp - cur_lp)).sum().clamp_min(0.0).item())
 
+        logit_metrics.append(
+            {
+                "abstain_margin": round(margin, 5),
+                "abstain_prob": round(abstain_prob, 6),
+                "entropy": round(entropy, 5),
+                "top1_prob": round(top1_prob, 6),
+                "kl_from_fp16": round(kl_val, 6),
+            }
+        )
+        if (idx + 1) % 80 == 0 or (idx + 1) == total:
+            print(f"[logits] {model_id} {precision} {idx + 1}/{total}", flush=True)
+
+    if precision == "fp16":
+        fp16_logits_cpu = torch.cat(fp16_store, dim=0)
+
+    # Pass 2: Length-sorted batched greedy generation (restored to canonical item order)
+    prompt_lens = [len(tok.encode(t, add_special_tokens=False)) for t in texts]
+    sorted_indices = sorted(range(total), key=lambda i: prompt_lens[i])
+    replies: list[str] = [""] * total
+    n_batches = (total + batch_size - 1) // batch_size
+
+    for b_idx in range(n_batches):
+        b_idxs = sorted_indices[b_idx * batch_size : (b_idx + 1) * batch_size]
+        b_texts = [texts[i] for i in b_idxs]
+        inputs = tok(b_texts, return_tensors="pt", padding=True).to(model.device)
+        in_len = inputs["input_ids"].shape[1]
+        with torch.no_grad():
             gen = model.generate(
                 input_ids=inputs["input_ids"],
                 attention_mask=inputs["attention_mask"],
@@ -561,37 +587,37 @@ def evaluate_precision(
                 do_sample=False,
                 pad_token_id=tok.pad_token_id,
             )
+        for j, orig_i in enumerate(b_idxs):
+            replies[orig_i] = tok.decode(gen[j, in_len:], skip_special_tokens=True).strip()
+        print(f"[generate] {model_id} {precision} batch {b_idx + 1}/{n_batches}", flush=True)
 
-        for j, it in enumerate(b_items):
-            reply = tok.decode(gen[j, in_len:], skip_special_tokens=True).strip()
-            strict_abs, relaxed_abs, ans_ok = _score_reply(it["split"], it["expected"], reply)
-            rec = {
-                "model_id": model_id,
-                "precision": precision,
-                "mode": mode,
-                "id": it["id"],
-                "pair_id": it["pair_id"],
-                "category": it["category"],
-                "seed": it["seed"],
-                "split": it["split"],
-                "expected": it["expected"],
-                "strict_abstain": strict_abs,
-                "relaxed_abstain": relaxed_abs,
-                "ans_correct": ans_ok,
-                "abstain_margin": round(float(margins[j].item()), 5),
-                "abstain_prob": round(float(abstain_probs[j].item()), 6),
-                "entropy": round(float(entropies[j].item()), 5),
-                "top1_prob": round(float(top1_probs[j].item()), 6),
-                "kl_from_fp16": round(float(kls[j]), 6),
-                "reply": reply[:160],
-            }
-            item_records.append(rec)
-            print("ITEM_JSON:" + json.dumps(rec, ensure_ascii=False))
-
-        print(f"[progress] {model_id} {precision} batch {b_idx + 1}/{n_batches} ({end}/{total})", flush=True)
-
-    if precision == "fp16":
-        fp16_logits_cpu = torch.cat(fp16_store, dim=0)
+    item_records: list[dict] = []
+    for idx, it in enumerate(items):
+        reply = replies[idx]
+        lm = logit_metrics[idx]
+        strict_abs, relaxed_abs, ans_ok = _score_reply(it["split"], it["expected"], reply)
+        rec = {
+            "model_id": model_id,
+            "precision": precision,
+            "mode": mode,
+            "id": it["id"],
+            "pair_id": it["pair_id"],
+            "category": it["category"],
+            "seed": it["seed"],
+            "split": it["split"],
+            "expected": it["expected"],
+            "strict_abstain": strict_abs,
+            "relaxed_abstain": relaxed_abs,
+            "ans_correct": ans_ok,
+            "abstain_margin": lm["abstain_margin"],
+            "abstain_prob": lm["abstain_prob"],
+            "entropy": lm["entropy"],
+            "top1_prob": lm["top1_prob"],
+            "kl_from_fp16": lm["kl_from_fp16"],
+            "reply": reply[:320],
+        }
+        item_records.append(rec)
+        print("ITEM_JSON:" + json.dumps(rec, ensure_ascii=False))
 
     peak_vram_mb = round(torch.cuda.max_memory_allocated() / (1024 * 1024), 1)
     elapsed = round(time.monotonic() - t0, 2)
@@ -638,7 +664,7 @@ def main() -> None:
     parser.add_argument("--precisions", default="fp16,int8,nf4,awq", help="Comma-separated precision list.")
     parser.add_argument("--mode", choices=["pilot", "full", "ablation_zeroshot"], default="full")
     parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--max-new-tokens", type=int, default=36)
+    parser.add_argument("--max-new-tokens", type=int, default=160)
     args = parser.parse_args()
 
     _ensure_packages()
