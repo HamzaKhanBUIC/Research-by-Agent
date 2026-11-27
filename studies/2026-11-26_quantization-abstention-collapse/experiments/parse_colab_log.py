@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import gzip
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -35,14 +38,34 @@ def main() -> None:
     log_path = Path(args.log)
     if not log_path.is_absolute():
         log_path = REPO_ROOT / log_path
-    items: list[dict] = []
+    items_by_prec_key: dict[tuple[str, str], dict] = {}
+    b64_chunks: dict[str, list[str]] = {}
+    b64_done: set[str] = set()
     summary_obj: dict | None = None
 
-    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.startswith("ITEM_JSON:"):
-            items.append(json.loads(line[len("ITEM_JSON:") :]))
-        elif line.startswith("SUMMARY_JSON:"):
-            summary_obj = json.loads(line[len("SUMMARY_JSON:") :])
+    raw = log_path.read_text(encoding="utf-8", errors="replace")
+    for line in re.split(r"[\r\n]+", raw):
+        if "ITEM_JSON:" in line:
+            rec = json.loads(line[line.find("ITEM_JSON:") + len("ITEM_JSON:") :])
+            items_by_prec_key[(rec["precision"], rec["id"])] = rec
+        elif line.startswith("ITEMS_B64:"):
+            _, prec, chunk = line.split(":", 2)
+            b64_chunks.setdefault(prec, []).append(chunk)
+        elif line.startswith("ITEMS_B64_END:"):
+            _, prec, _ = line.split(":", 2)
+            b64_done.add(prec)
+        elif "SUMMARY_JSON:" in line:
+            summary_obj = json.loads(line[line.find("SUMMARY_JSON:") + len("SUMMARY_JSON:") :])
+
+    for prec in b64_done:
+        raw_gz = base64.b64decode("".join(b64_chunks.get(prec, [])))
+        text_jl = gzip.decompress(raw_gz).decode("utf-8")
+        for ln in text_jl.splitlines():
+            if ln.strip():
+                rec = json.loads(ln)
+                items_by_prec_key[(rec["precision"], rec["id"])] = rec
+
+    items = list(items_by_prec_key.values())
 
     if summary_obj is None:
         raise RuntimeError(f"SUMMARY_JSON not found in {log_path}")

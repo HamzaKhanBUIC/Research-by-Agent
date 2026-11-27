@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import gc
+import gzip
 import hashlib
 import importlib
 import json
@@ -420,11 +422,15 @@ def load_awq_model(awq_id: str, tok):
                 t = t.to(torch.float16)
             state_dict[k] = t
 
+    from accelerate import init_empty_weights
+
     torch.cuda.empty_cache()
+    gc.collect()
     print(f"[run_gpu_eval] Unpacked {len(prefixes)} AWQ GEMM layers (group_size={group_size}, ckpt={checkpoint_mb} MB).", flush=True)
 
-    model = AutoModelForCausalLM.from_config(config, dtype=torch.float16)
-    missing, unexpected = model.load_state_dict(state_dict, strict=False)
+    with init_empty_weights():
+        model = AutoModelForCausalLM.from_config(config, dtype=torch.float16)
+    missing, unexpected = model.load_state_dict(state_dict, strict=False, assign=True)
     del state_dict
     gc.collect()
     model.tie_weights()
@@ -618,6 +624,18 @@ def evaluate_precision(
         }
         item_records.append(rec)
         print("ITEM_JSON:" + json.dumps(rec, ensure_ascii=False))
+        if (idx + 1) % 25 == 0:
+            sys.stdout.flush()
+            time.sleep(0.03)
+
+    gz_bytes = gzip.compress(
+        ("\n".join(json.dumps(r, ensure_ascii=False) for r in item_records) + "\n").encode("utf-8")
+    )
+    b64_str = base64.b64encode(gz_bytes).decode("ascii")
+    for pos in range(0, len(b64_str), 4096):
+        print(f"ITEMS_B64:{precision}:{b64_str[pos : pos + 4096]}", flush=True)
+        time.sleep(0.01)
+    print(f"ITEMS_B64_END:{precision}:{len(item_records)}", flush=True)
 
     peak_vram_mb = round(torch.cuda.max_memory_allocated() / (1024 * 1024), 1)
     elapsed = round(time.monotonic() - t0, 2)
