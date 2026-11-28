@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import asyncio
 import base64
 import configparser
@@ -72,15 +73,18 @@ AI_TEXT_RE = re.compile(
 )
 
 STAR_BINS = [
-    ("50_500", "stars:50..500"),
-    ("501_5000", "stars:501..5000"),
-    ("5001_plus", "stars:>5000"),
+    ("50_250", "stars:50..250"),
+    ("251_1000", "stars:251..1000"),
+    ("1001_plus", "stars:>1000"),
 ]
 
 MANIFEST_PATHS = [
     "pyproject.toml",
     "requirements.txt",
     "setup.cfg",
+    "setup.py",
+    "requirements/base.txt",
+    "requirements/prod.txt",
     "python/pyproject.toml",
     "python/requirements.txt",
     "backend/pyproject.toml",
@@ -97,13 +101,20 @@ def norm_pkg(name: str) -> str:
 
 def _cache_read(path: Path) -> Any | None:
     if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+        try:
+            txt = path.read_text(encoding="utf-8")
+            if txt.strip():
+                return json.loads(txt)
+        except Exception:
+            return None
     return None
 
 
 def _cache_write(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
+    tmp.replace(path)
 
 
 def _gh_api(endpoint: str, is_search: bool = False) -> Any:
@@ -141,7 +152,12 @@ def discover_candidates(cohort: str, per_bin: int) -> list[dict[str, Any]]:
             "sympy",
             "statsmodels",
             "manim",
+            "marimo",
             "bioinformatics",
+            "geospatial",
+            "rdkit",
+            "networkx",
+            "matplotlib",
         ]
 
     seen: dict[str, dict[str, Any]] = {}
@@ -309,6 +325,28 @@ def parse_manifest(filename: str, content: str) -> tuple[list[dict[str, str]], i
             if pkg not in seen_pkgs:
                 seen_pkgs.add(pkg)
                 deps.append({"name": pkg, "spec": spec, "pin_class": pcls})
+    elif filename.endswith("setup.py"):
+        has_build_system = True
+        try:
+            tree = ast.parse(content)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    fname = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+                    if fname == "setup":
+                        for kw in node.keywords:
+                            if kw.arg == "install_requires" and isinstance(kw.value, (ast.List, ast.Tuple)):
+                                for elt in kw.value.elts:
+                                    if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                                        parsed = parse_req_line(elt.value)
+                                        if parsed is None:
+                                            unparsed += 1
+                                            continue
+                                        pkg, spec, pcls = parsed
+                                        if pkg not in seen_pkgs:
+                                            seen_pkgs.add(pkg)
+                                            deps.append({"name": pkg, "spec": spec, "pin_class": pcls})
+        except Exception:
+            return [], 1, True
     else:
         for raw in content.splitlines():
             clean = raw.split("#", 1)[0].strip()
@@ -368,7 +406,7 @@ def _parse_iso_day(s: str) -> datetime | None:
         return None
 
 
-def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
+def fetch_repo_files(repo: dict[str, Any], parse_counters: dict[str, int] | None = None) -> dict[str, Any] | None:
     """Fetch root or 1-level subdir manifest, lockfile, commit dates, and >=90d t_old snapshot."""
     fn = repo["full_name"]
     tree = _gh_api(f"repos/{fn}/contents/")
@@ -378,17 +416,27 @@ def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
     root_dirs = {item["name"] for item in tree if isinstance(item, dict) and item.get("type") == "dir"}
 
     candidate_paths: list[str] = []
-    for p in ("pyproject.toml", "requirements.txt", "setup.cfg"):
+    for p in ("pyproject.toml", "requirements.txt", "setup.cfg", "setup.py"):
         if p in root_files:
             candidate_paths.append(p)
+    if "requirements" in root_dirs and not any(x.startswith("requirements") for x in candidate_paths):
+        req_tree = _gh_api(f"repos/{fn}/contents/requirements")
+        if isinstance(req_tree, list):
+            rfiles = {it["name"] for it in req_tree if isinstance(it, dict) and it.get("type") == "file"}
+            for p in ("base.txt", "prod.txt", "requirements.txt"):
+                if p in rfiles:
+                    candidate_paths.append(f"requirements/{p}")
     for sub in ("python", "backend", "src"):
         if sub in root_dirs and not candidate_paths:
             subtree = _gh_api(f"repos/{fn}/contents/{sub}")
             if isinstance(subtree, list):
                 sfiles = {it["name"] for it in subtree if isinstance(it, dict) and it.get("type") == "file"}
-                for p in ("pyproject.toml", "requirements.txt", "setup.cfg"):
+                for p in ("pyproject.toml", "requirements.txt", "setup.cfg", "setup.py"):
                     if p in sfiles:
                         candidate_paths.append(f"{sub}/{p}")
+
+    if parse_counters is not None and candidate_paths:
+        parse_counters["eligible"] += 1
 
     manifest_path = None
     direct_deps: list[dict[str, str]] = []
@@ -408,6 +456,9 @@ def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
 
     if not manifest_path or not direct_deps:
         return None
+
+    if parse_counters is not None:
+        parse_counters["parsed"] += 1
 
     manifest_dir = str(Path(manifest_path).parent)
     lock_candidates = (
@@ -483,46 +534,68 @@ def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def match_cohorts(
-    ai_pool: list[dict[str, Any]], sci_pool: list[dict[str, Any]], target_n: int, seed: int
+    ai_pool: list[dict[str, Any]],
+    sci_pool: list[dict[str, Any]],
+    target_n: int,
+    seed: int,
+    max_log_star_diff: float = 0.25,
+    max_age_diff_days: int = 365,
 ) -> list[dict[str, Any]]:
+    """Hard-caliper 1-to-1 matching guaranteeing |log10_stars_diff| <= 0.25 & |age_diff| <= 365d."""
     import random
 
     rng = random.Random(seed)
-    ai_by_bin = {b: [r for r in ai_pool if r["star_bin"] == b] for b, _ in STAR_BINS}
-    for b in ai_by_bin:
-        rng.shuffle(ai_by_bin[b])
+    ai_shuf = list(ai_pool)
+    rng.shuffle(ai_shuf)
 
-    # Equal allocation across star strata
-    per_bin_target = math.ceil(target_n / len(STAR_BINS))
-    selected_ai: list[dict[str, Any]] = []
-    for b, _ in STAR_BINS:
-        take = ai_by_bin[b][:per_bin_target]
-        selected_ai.extend(take)
-        ai_by_bin[b] = ai_by_bin[b][len(take) :]
-    while len(selected_ai) < target_n and any(ai_by_bin.values()):
-        for b, _ in STAR_BINS:
-            if ai_by_bin[b] and len(selected_ai) < target_n:
-                selected_ai.append(ai_by_bin[b].pop(0))
-    selected_ai = selected_ai[:target_n]
-
-    unused_sci = list(sci_pool)
-    matched: list[dict[str, Any]] = []
-    for pair_id, ai in enumerate(selected_ai):
-        if not unused_sci:
-            break
+    # Enumerate all caliper-feasible (score, ai_idx, sci_idx, ai_bin) pairs
+    feasible: list[tuple[float, int, int, str]] = []
+    for i, ai in enumerate(ai_shuf):
         ai_log = math.log10(max(ai["stars"], 1))
-        ai_yr = int(ai["created_at"][:4])
-        best_idx = min(
-            range(len(unused_sci)),
-            key=lambda i: (
-                (0.0 if unused_sci[i]["star_bin"] == ai["star_bin"] else 2.0)
-                + abs(math.log10(max(unused_sci[i]["stars"], 1)) - ai_log)
-                + 0.35 * abs(int(unused_sci[i]["created_at"][:4]) - ai_yr)
-            ),
-        )
-        sci = unused_sci.pop(best_idx)
-        matched.append({**ai, "cohort": "AI_AGENT", "match_pair_id": pair_id})
-        matched.append({**sci, "cohort": "SCI_PYTHON", "match_pair_id": pair_id})
+        ai_dt = _parse_iso_day(ai["created_at"]) or SNAPSHOT_UTC
+        for j, sci in enumerate(sci_pool):
+            sci_log = math.log10(max(sci["stars"], 1))
+            sci_dt = _parse_iso_day(sci["created_at"]) or SNAPSHOT_UTC
+            log_diff = abs(ai_log - sci_log)
+            age_diff = abs((ai_dt - sci_dt).days)
+            if log_diff <= max_log_star_diff and age_diff <= max_age_diff_days:
+                bin_pen = 0.0 if ai["star_bin"] == sci["star_bin"] else 0.5
+                score = bin_pen + log_diff + 0.35 * (age_diff / 365.25)
+                feasible.append((score, i, j, ai["star_bin"]))
+
+    feasible.sort(key=lambda t: t[0])
+
+    # Phase 1: Equal allocation up to ceil(target_n / 3) per AI star bin
+    per_bin_cap = math.ceil(target_n / len(STAR_BINS))
+    used_ai: set[int] = set()
+    used_sci: set[int] = set()
+    bin_counts = {b: 0 for b, _ in STAR_BINS}
+    chosen_pairs: list[tuple[int, int]] = []
+
+    for _score, i, j, bname in feasible:
+        if len(chosen_pairs) >= target_n:
+            break
+        if i in used_ai or j in used_sci or bin_counts[bname] >= per_bin_cap:
+            continue
+        used_ai.add(i)
+        used_sci.add(j)
+        bin_counts[bname] += 1
+        chosen_pairs.append((i, j))
+
+    # Phase 2: Fill remainder up to target_n from remaining feasible lowest-cost pairs
+    for _score, i, j, _bname in feasible:
+        if len(chosen_pairs) >= target_n:
+            break
+        if i in used_ai or j in used_sci:
+            continue
+        used_ai.add(i)
+        used_sci.add(j)
+        chosen_pairs.append((i, j))
+
+    matched: list[dict[str, Any]] = []
+    for pair_id, (i, j) in enumerate(chosen_pairs):
+        matched.append({**ai_shuf[i], "cohort": "AI_AGENT", "match_pair_id": pair_id})
+        matched.append({**sci_pool[j], "cohort": "SCI_PYTHON", "match_pair_id": pair_id})
     return matched
 
 
@@ -801,20 +874,20 @@ def main() -> None:
     args = parser.parse_args()
 
     PROC_DIR.mkdir(parents=True, exist_ok=True)
-    target_n = 20 if args.pilot else 120
-    per_bin_pool = 25 if args.pilot else 90
+    target_n = 20 if args.pilot else 100
+    per_bin_pool = 30 if args.pilot else 110
 
     ai_raw = discover_candidates("AI_AGENT", per_bin=per_bin_pool)
-    sci_raw = discover_candidates("SCI_PYTHON", per_bin=int(per_bin_pool * 1.5))
+    sci_raw = discover_candidates("SCI_PYTHON", per_bin=int(per_bin_pool * 1.4))
     print(f"Discovered raw candidates: AI_AGENT={len(ai_raw)}, SCI_PYTHON={len(sci_raw)}")
 
     def _enrich_stratified(
         cands: list[dict[str, Any]],
         is_ai: bool,
         per_bin_cap: int,
-    ) -> tuple[list[dict[str, Any]], int, int]:
+    ) -> tuple[list[dict[str, Any]], dict[str, int]]:
         valid: list[dict[str, Any]] = []
-        attempted = 0
+        counters = {"attempted": 0, "eligible": 0, "parsed": 0}
         for bin_name, _ in STAR_BINS:
             bin_valid: list[dict[str, Any]] = []
             for c in cands:
@@ -822,8 +895,8 @@ def main() -> None:
                     continue
                 if len(bin_valid) >= per_bin_cap:
                     break
-                attempted += 1
-                rec = fetch_repo_files(c)
+                counters["attempted"] += 1
+                rec = fetch_repo_files(c, parse_counters=counters)
                 if not rec:
                     continue
                 dep_names = {d["name"] for d in rec["direct_deps"]}
@@ -834,13 +907,17 @@ def main() -> None:
                     continue
                 bin_valid.append(rec)
             valid.extend(bin_valid)
-        return valid, attempted, len(valid)
+        return valid, counters
 
-    ai_bin_cap = math.ceil(target_n * 1.5 / len(STAR_BINS))
-    sci_bin_cap = math.ceil(target_n * 2.1 / len(STAR_BINS))
-    ai_valid, ai_att, ai_ok = _enrich_stratified(ai_raw, is_ai=True, per_bin_cap=ai_bin_cap)
-    sci_valid, sci_att, sci_ok = _enrich_stratified(sci_raw, is_ai=False, per_bin_cap=sci_bin_cap)
-    print(f"Parsed manifests: AI_AGENT {ai_ok}/{ai_att}, SCI_PYTHON {sci_ok}/{sci_att}")
+    ai_bin_cap = math.ceil(target_n * 1.6 / len(STAR_BINS))
+    sci_bin_cap = math.ceil(target_n * 2.5 / len(STAR_BINS))
+    ai_valid, ai_cnt = _enrich_stratified(ai_raw, is_ai=True, per_bin_cap=ai_bin_cap)
+    sci_valid, sci_cnt = _enrich_stratified(sci_raw, is_ai=False, per_bin_cap=sci_bin_cap)
+    print(
+        f"Parsed manifests: AI {ai_cnt['parsed']}/{ai_cnt['eligible']} eligible "
+        f"(of {ai_cnt['attempted']}), SCI {sci_cnt['parsed']}/{sci_cnt['eligible']} eligible "
+        f"(of {sci_cnt['attempted']})"
+    )
 
     matched = match_cohorts(ai_valid, sci_valid, target_n=target_n, seed=args.seed)
     n_ai = sum(r["cohort"] == "AI_AGENT" for r in matched)
@@ -998,21 +1075,27 @@ def main() -> None:
             }
         )
 
-    out_name = "repos_pilot_v2.jsonl" if args.pilot else "repos_full.jsonl"
+    out_name = "repos_pilot_v3.jsonl" if args.pilot else "repos_full.jsonl"
     out_path = PROC_DIR / out_name
     out_path.write_text("\n".join(json.dumps(r) for r in out_records) + "\n", encoding="utf-8")
     out_sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
 
+    tot_elig = ai_cnt["eligible"] + sci_cnt["eligible"]
+    tot_parsed = ai_cnt["parsed"] + sci_cnt["parsed"]
+    tot_att = ai_cnt["attempted"] + sci_cnt["attempted"]
     manifest = {
-        "mode": "pilot_v2" if args.pilot else "full",
+        "mode": "pilot_v3" if args.pilot else "full",
         "snapshot_utc": SNAPSHOT_UTC.isoformat(),
         "seed": args.seed,
         "manifest_parse_stats": {
-            "ai_attempted": ai_att,
-            "ai_parsed": ai_ok,
-            "sci_attempted": sci_att,
-            "sci_parsed": sci_ok,
-            "combined_parse_rate": (ai_ok + sci_ok) / max(1, ai_att + sci_att),
+            "ai_attempted": ai_cnt["attempted"],
+            "ai_eligible": ai_cnt["eligible"],
+            "ai_parsed": ai_cnt["parsed"],
+            "sci_attempted": sci_cnt["attempted"],
+            "sci_eligible": sci_cnt["eligible"],
+            "sci_parsed": sci_cnt["parsed"],
+            "combined_raw_rate": tot_parsed / max(1, tot_att),
+            "parse_success_among_eligible": tot_parsed / max(1, tot_elig),
         },
         "pypi_direct_resolution": {
             "attempted": tot_dir_att,
@@ -1024,7 +1107,7 @@ def main() -> None:
         "processed_file": str(out_path),
         "processed_sha256": out_sha,
     }
-    mpath = STUDY_DIR / "data" / ("pilot_002_manifest.json" if args.pilot else "manifest.json")
+    mpath = STUDY_DIR / "data" / ("pilot_003_manifest.json" if args.pilot else "manifest.json")
     mpath.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps(manifest, indent=2))
 

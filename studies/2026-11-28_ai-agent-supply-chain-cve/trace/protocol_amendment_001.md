@@ -20,3 +20,14 @@
    - For each repo with commit history spanning `>= 90` days before `HEAD`, fetch its oldest archived manifest/lockfile snapshot (`t_old`, cached once per repo).
    - Resolve `t_old` dependency versions (using lockfile pins directly when present, or PyPI release upload timestamps `<= t_old` for declarative manifests) and query canonical `OSV.dev` vulnerabilities present at `t_old` (`old_cves`, filtered to `published <= head_date`).
    - For each canonical CVE verified present in `t_old`: if absent at `HEAD` -> `event = 1` (remediated, duration from `max(published, t_old)` to first subsequent manifest/lockfile commit); if still present at `HEAD` -> `event = 0` (right-censored to `SNAPSHOT_UTC`). Compare against `-180`-day placebo shift (`NC-2b`) and also test `unpatched_cve_age_days` across vulnerable repos.
+
+---
+
+## Amendment 001b (Executed Post-`pilot_002` Prior to `pilot_003` & Full `N = 100 + 100` Sweep)
+
+- **Trigger:** `pilot_002` achieved exact age balance (`median_age_days_diff = 2.0 days`) and `99.26%` PyPI resolution, yet failed `median_log10_stars_diff` (`+0.5651 > 0.35`) because `SCI_PYTHON` `created:>=2021-01-01` yielded `0` repositories in `5001_plus`, and hit `70.73%` parse coverage without `setup.py` AST parsing. Also `Logit` emitted `ConvergenceWarning` under complete `latest-allowed` separation (`50%` AI vs `0%` Sci).
+- **Targeted Calibrations:**
+  1. **Contemporary Star Strata & Hard Caliper Matching:** Switch strata to `50..250`, `251..1000`, and `>1000` stars (`created:>=2021-01-01`), expand `SCI_PYTHON` keywords (`manim`, `marimo`, `geospatial`, `rdkit`, `networkx`, `matplotlib`, etc.), and enforce **hard caliper 1-to-1 matching** requiring BOTH `|log10(stars_a) - log10(stars_b)| <= 0.25` and `|age_days_a - age_days_b| <= 365` (scaling full target to `N = 100` matched pairs = `200` contemporary caliper-matched repos).
+  2. **`setup.py` AST & Sub-Manifest Fallbacks:** Parse static literal `install_requires` lists/tuples in `setup.py` via `ast.parse` (`has_build_system = True`) and fallback to `requirements/base.txt` / `requirements/prod.txt`; track `parse_success_among_eligible`.
+  3. **Active (`Installed`) Vulnerability Endpoints & Separation-Safe `HC3` LPM:** Add `H1b_active_cve`, `H1b_has_any_active_cve`, and `H1b_ols_active_adj` (`active_cve_count` = lockfile CVEs when lockfile exists, else latest-allowed), and replace `Logit` with `HC3` Linear Probability Models (`H1b_lpm_any_cve_adj`, `H1b_lpm_any_active_adj`) in locked `evaluate.py`.
+

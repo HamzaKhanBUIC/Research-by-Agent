@@ -160,7 +160,7 @@ def main() -> None:
     main_rows = [_summarize_group("AI_AGENT", ai), _summarize_group("SCI_PYTHON", sci)]
 
     by_stratum: list[dict[str, Any]] = []
-    for sbin in ("50_500", "501_5000", "5001_plus"):
+    for sbin in ("50_250", "251_1000", "1001_plus"):
         for cname, grp in [("AI_AGENT", ai), ("SCI_PYTHON", sci)]:
             sub = [r for r in grp if r["star_bin"] == sbin]
             row = _summarize_group(f"{cname}|{sbin}", sub)
@@ -239,53 +239,49 @@ def main() -> None:
     add_fisher("H1b_has_any_cve", "H1b", "has_any_cve")
     add_fisher("H1b_has_high_crit_cve", "H1b", "has_high_crit_cve")
 
-    # H1b covariate-adjusted OLS (HC3) & Logit (including is_application)
+    # Actual installed ("active") vulnerability exposure endpoints
+    for r in records:
+        r["has_any_active_cve"] = bool(r["active_cve_count"] > 0)
+    add_mw("H1b_active_cve", "H1b", "active_cve_count")
+    add_fisher("H1b_has_any_active_cve", "H1b", "has_any_active_cve")
+
+    # H1b covariate-adjusted HC3 OLS & LPM (controlling log10_stars, age, log1p_dag_nodes, is_application)
     is_ai = np.array([1.0 if r["cohort"] == "AI_AGENT" else 0.0 for r in records])
     log_stars = np.array([r["log10_stars"] for r in records], dtype=float)
     age_yrs = np.array([r["repo_age_days"] / 365.25 for r in records], dtype=float)
     log_dag = np.log1p(np.array([r["total_dag_nodes"] for r in records], dtype=float))
     is_app = np.array([1.0 if r["is_application"] else 0.0 for r in records], dtype=float)
     x_mat = sm.add_constant(np.column_stack([is_ai, log_stars, age_yrs, log_dag, is_app]))
-    y_tr = np.log1p(np.array([r["transitive_cve_count"] for r in records], dtype=float))
-    ols_tr = sm.OLS(y_tr, x_mat).fit(cov_type="HC3")
-    tests.append(
-        {
-            "test_id": "H1b_ols_transitive_adj",
-            "hypothesis": "H1b",
-            "metric": "log1p(transitive_cve_count)",
-            "test_type": "ols_hc3_adjusted",
-            "ai_stat": float(np.mean(y_tr[is_ai == 1.0])),
-            "sci_stat": float(np.mean(y_tr[is_ai == 0.0])),
-            "effect": float(ols_tr.params[1]),
-            "effect_label": "beta_ai_adj",
-            "stat_val": float(ols_tr.tvalues[1]),
-            "p_raw": float(ols_tr.pvalues[1]),
-        }
-    )
 
-    y_bin = np.array([1.0 if r["has_any_cve"] else 0.0 for r in records])
-    if 0 < np.sum(y_bin) < len(y_bin):
-        try:
-            logit_fit = sm.Logit(y_bin, x_mat).fit(disp=False)
-            l_beta, l_z, l_p = float(logit_fit.params[1]), float(logit_fit.tvalues[1]), float(logit_fit.pvalues[1])
-        except Exception:
-            l_beta, l_z, l_p = 0.0, 0.0, 1.0
-    else:
-        l_beta, l_z, l_p = 0.0, 0.0, 1.0
-    tests.append(
-        {
-            "test_id": "H1b_logit_any_cve_adj",
-            "hypothesis": "H1b",
-            "metric": "has_any_cve",
-            "test_type": "logit_adjusted",
-            "ai_stat": float(np.mean(y_bin[is_ai == 1.0])),
-            "sci_stat": float(np.mean(y_bin[is_ai == 0.0])),
-            "effect": l_beta,
-            "effect_label": "log_odds_ai_adj",
-            "stat_val": l_z,
-            "p_raw": l_p,
-        }
-    )
+    for tid, y_arr, mname in [
+        (
+            "H1b_ols_transitive_adj",
+            np.log1p([r["transitive_cve_count"] for r in records]),
+            "log1p(transitive_cve_count)",
+        ),
+        ("H1b_ols_active_adj", np.log1p([r["active_cve_count"] for r in records]), "log1p(active_cve_count)"),
+        ("H1b_lpm_any_cve_adj", np.array([1.0 if r["has_any_cve"] else 0.0 for r in records]), "has_any_cve"),
+        (
+            "H1b_lpm_any_active_adj",
+            np.array([1.0 if r["active_cve_count"] > 0 else 0.0 for r in records]),
+            "has_any_active_cve",
+        ),
+    ]:
+        fit = sm.OLS(y_arr, x_mat).fit(cov_type="HC3")
+        tests.append(
+            {
+                "test_id": tid,
+                "hypothesis": "H1b",
+                "metric": mname,
+                "test_type": "ols_hc3_adjusted",
+                "ai_stat": float(np.mean(y_arr[is_ai == 1.0])),
+                "sci_stat": float(np.mean(y_arr[is_ai == 0.0])),
+                "effect": float(fit.params[1]),
+                "effect_label": "beta_ai_adj",
+                "stat_val": float(fit.tvalues[1]),
+                "p_raw": float(fit.pvalues[1]),
+            }
+        )
 
     # H1c paired lockfile vs latest-allowed
     lock_recs = [r for r in records if r["has_lockfile"]]
