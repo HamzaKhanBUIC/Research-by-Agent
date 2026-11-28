@@ -1,10 +1,11 @@
-"""Resumable cached GitHub + PyPI + OSV.dev harvester for Study 3 (AI/Agent vs. Scientific Python)."""
+"""Resumable cached GitHub + PyPI + OSV.dev harvester for Study 3 (Amendment 001)."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import base64
+import configparser
 import hashlib
 import json
 import math
@@ -16,6 +17,7 @@ from collections import deque
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_plus
 
 import httpx
 import networkx as nx
@@ -75,7 +77,17 @@ STAR_BINS = [
     ("5001_plus", "stars:>5000"),
 ]
 
-MANIFEST_CANDIDATES = ["pyproject.toml", "requirements.txt", "requirements/base.txt"]
+MANIFEST_PATHS = [
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.cfg",
+    "python/pyproject.toml",
+    "python/requirements.txt",
+    "backend/pyproject.toml",
+    "backend/requirements.txt",
+    "src/pyproject.toml",
+    "src/requirements.txt",
+]
 LOCKFILE_CANDIDATES = ["uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "requirements.lock"]
 
 
@@ -101,14 +113,11 @@ def _gh_api(endpoint: str, is_search: bool = False) -> Any:
     cached = _cache_read(cpath)
     if cached is not None:
         return cached
-    if is_search:
-        time.sleep(2.3)
-    else:
-        time.sleep(0.05)
+    time.sleep(2.3 if is_search else 0.05)
     res = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, check=False)
     if res.returncode != 0:
         err = res.stderr.strip() or res.stdout.strip()
-        if "404" in err or "Not Found" in err:
+        if "404" in err or "Not Found" in err or "422" in err:
             payload = {"__error__": 404, "message": err}
             _cache_write(cpath, payload)
             return payload
@@ -119,25 +128,29 @@ def _gh_api(endpoint: str, is_search: bool = False) -> Any:
 
 
 def discover_candidates(cohort: str, per_bin: int) -> list[dict[str, Any]]:
-    """Search GitHub Python repos across star strata with local caching."""
+    """Search contemporary (>=2021) GitHub Python repos stratified across star bins."""
     if cohort == "AI_AGENT":
-        terms = [
-            "(langchain OR langgraph OR crewai OR autogen OR llamaindex OR pydantic-ai OR mcp)",
-            '("ai agent" OR "llm agent" OR "multi-agent" OR agentic)',
-        ]
+        terms = ["langchain", "langgraph", "llamaindex", "crewai", "autogen", "mcp", '"ai agent"']
     else:
         terms = [
-            "(scipy OR astropy OR biopython OR sympy OR statsmodels OR scikit-image OR rdkit OR xarray)",
-            "(matplotlib OR pandas OR networkx OR polars OR neuroimaging OR bioinformatics)",
+            "polars",
+            "xarray",
+            "scipy",
+            "astropy",
+            "biopython",
+            "sympy",
+            "statsmodels",
+            "manim",
+            "bioinformatics",
         ]
 
     seen: dict[str, dict[str, Any]] = {}
     for bin_name, star_q in STAR_BINS:
         for term in terms:
-            q = f"{term} language:Python archived:false fork:false pushed:>=2025-01-01 {star_q}"
+            if sum(1 for r in seen.values() if r["star_bin"] == bin_name) >= per_bin:
+                break
+            q = f"{term} language:Python archived:false fork:false created:>=2021-01-01 pushed:>=2025-01-01 {star_q}"
             for page in (1, 2):
-                from urllib.parse import quote_plus
-
                 ep = f"search/repositories?q={quote_plus(q)}&sort=stars&order=desc&per_page=50&page={page}"
                 data = _gh_api(ep, is_search=True)
                 items = data.get("items", []) if isinstance(data, dict) else []
@@ -145,13 +158,7 @@ def discover_candidates(cohort: str, per_bin: int) -> list[dict[str, Any]]:
                     fn = item["full_name"]
                     if fn in seen:
                         continue
-                    text_blob = " ".join(
-                        [
-                            fn,
-                            item.get("description") or "",
-                            " ".join(item.get("topics") or []),
-                        ]
-                    )
+                    text_blob = " ".join([fn, item.get("description") or "", " ".join(item.get("topics") or [])])
                     if cohort == "SCI_PYTHON" and AI_TEXT_RE.search(text_blob):
                         continue
                     seen[fn] = {
@@ -172,7 +179,6 @@ def discover_candidates(cohort: str, per_bin: int) -> list[dict[str, Any]]:
 
 
 def classify_specifier(spec_str: str) -> str:
-    """Classify PEP 508 specifier string into exact_pin, upper_bound, or unbounded."""
     if not spec_str:
         return "unbounded"
     try:
@@ -190,8 +196,27 @@ def classify_specifier(spec_str: str) -> str:
     return "unbounded"
 
 
+def _marker_matches_py312(marker: Marker) -> bool:
+    if "extra" in str(marker):
+        return False
+    try:
+        return bool(
+            marker.evaluate(
+                {
+                    "python_version": "3.12",
+                    "python_full_version": "3.12.0",
+                    "sys_platform": "linux",
+                    "platform_system": "Linux",
+                    "os_name": "posix",
+                    "implementation_name": "cpython",
+                }
+            )
+        )
+    except Exception:
+        return True
+
+
 def parse_req_line(raw_line: str) -> tuple[str, str, str] | None:
-    """Parse one requirement string into (norm_name, spec_str, pin_class)."""
     line = raw_line.split("#", 1)[0].strip()
     if not line or line.startswith(("-", "--", "git+", "http://", "https://", ".", "/")):
         return None
@@ -206,25 +231,6 @@ def parse_req_line(raw_line: str) -> tuple[str, str, str] | None:
     return (norm_pkg(req.name), str(req.specifier), classify_specifier(str(req.specifier)))
 
 
-def _marker_matches_py312(marker: Marker) -> bool:
-    """Evaluate PEP 508 marker safely excluding optional extras."""
-    m_str = str(marker)
-    if "extra" in m_str:
-        return False
-    try:
-        env = {
-            "python_version": "3.12",
-            "python_full_version": "3.12.0",
-            "sys_platform": "linux",
-            "platform_system": "Linux",
-            "os_name": "posix",
-            "implementation_name": "cpython",
-        }
-        return bool(marker.evaluate(env))
-    except Exception:
-        return True
-
-
 def _poetry_spec_to_pep440(val: Any) -> str:
     if isinstance(val, str):
         s = val.strip()
@@ -236,7 +242,7 @@ def _poetry_spec_to_pep440(val: Any) -> str:
             return f">={s[1:]},<{maj + 1}.0.0"
         if s.startswith("~"):
             return f"~={s[1:]}"
-        if s[0].isdigit():
+        if s and s[0].isdigit():
             return f"=={s}"
         return s
     if isinstance(val, dict) and not val.get("optional", False):
@@ -245,17 +251,19 @@ def _poetry_spec_to_pep440(val: Any) -> str:
     return ""
 
 
-def parse_manifest(filename: str, content: str) -> tuple[list[dict[str, str]], int]:
-    """Return (parsed_direct_deps, unparsed_count) from pyproject.toml or requirements.txt."""
+def parse_manifest(filename: str, content: str) -> tuple[list[dict[str, str]], int, bool]:
+    """Return (parsed_direct_deps, unparsed_count, has_build_system)."""
     deps: list[dict[str, str]] = []
     seen_pkgs: set[str] = set()
     unparsed = 0
+    has_build_system = False
 
     if filename.endswith(".toml"):
         try:
             doc = tomllib.loads(content)
         except tomllib.TOMLDecodeError:
-            return [], 1
+            return [], 1, False
+        has_build_system = isinstance(doc.get("build-system"), dict)
         proj_deps = doc.get("project", {}).get("dependencies", [])
         if isinstance(proj_deps, list):
             for item in proj_deps:
@@ -281,6 +289,26 @@ def parse_manifest(filename: str, content: str) -> tuple[list[dict[str, str]], i
                 spec = _poetry_spec_to_pep440(v)
                 seen_pkgs.add(nk)
                 deps.append({"name": nk, "spec": spec, "pin_class": classify_specifier(spec)})
+    elif filename.endswith(".cfg"):
+        cp = configparser.ConfigParser()
+        try:
+            cp.read_string(content)
+        except Exception:
+            return [], 1, True
+        has_build_system = True
+        raw_reqs = cp.get("options", "install_requires", fallback="")
+        for raw in raw_reqs.splitlines():
+            clean = raw.strip()
+            if not clean:
+                continue
+            parsed = parse_req_line(clean)
+            if parsed is None:
+                unparsed += 1
+                continue
+            pkg, spec, pcls = parsed
+            if pkg not in seen_pkgs:
+                seen_pkgs.add(pkg)
+                deps.append({"name": pkg, "spec": spec, "pin_class": pcls})
     else:
         for raw in content.splitlines():
             clean = raw.split("#", 1)[0].strip()
@@ -294,13 +322,13 @@ def parse_manifest(filename: str, content: str) -> tuple[list[dict[str, str]], i
             if pkg not in seen_pkgs:
                 seen_pkgs.add(pkg)
                 deps.append({"name": pkg, "spec": spec, "pin_class": pcls})
-    return deps, unparsed
+    return deps, unparsed, has_build_system
 
 
 def parse_lockfile(filename: str, content: str) -> dict[str, str]:
-    """Extract {norm_pkg: pinned_version} from uv.lock, poetry.lock, pdm.lock, Pipfile.lock, or requirements.lock."""
     pins: dict[str, str] = {}
-    if filename in {"uv.lock", "poetry.lock", "pdm.lock"}:
+    base = Path(filename).name
+    if base in {"uv.lock", "poetry.lock", "pdm.lock"}:
         try:
             doc = tomllib.loads(content)
             for pkg in doc.get("package", []):
@@ -308,7 +336,7 @@ def parse_lockfile(filename: str, content: str) -> dict[str, str]:
                     pins[norm_pkg(str(pkg["name"]))] = str(pkg["version"])
         except Exception:
             pass
-    elif filename == "Pipfile.lock":
+    elif base == "Pipfile.lock":
         try:
             doc = json.loads(content)
             for section in ("default", "develop"):
@@ -317,7 +345,7 @@ def parse_lockfile(filename: str, content: str) -> dict[str, str]:
                         pins[norm_pkg(k)] = str(v["version"]).lstrip("=")
         except Exception:
             pass
-    elif filename == "requirements.lock":
+    elif base == "requirements.lock":
         for raw in content.splitlines():
             parsed = parse_req_line(raw)
             if parsed and parsed[2] == "exact_pin":
@@ -325,42 +353,82 @@ def parse_lockfile(filename: str, content: str) -> dict[str, str]:
     return pins
 
 
+def _decode_gh_blob(blob: Any) -> str | None:
+    if isinstance(blob, dict) and blob.get("encoding") == "base64" and blob.get("content"):
+        return base64.b64decode(blob["content"]).decode("utf-8", errors="replace")
+    return None
+
+
+def _parse_iso_day(s: str) -> datetime | None:
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(s[:10]).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
 def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
-    """Fetch root manifest, optional lockfile, and commit timestamps via cached gh api."""
+    """Fetch root or 1-level subdir manifest, lockfile, commit dates, and >=90d t_old snapshot."""
     fn = repo["full_name"]
     tree = _gh_api(f"repos/{fn}/contents/")
     if not isinstance(tree, list):
         return None
-    files_by_name = {
-        item["name"]: item["path"] for item in tree if isinstance(item, dict) and item.get("type") == "file"
-    }
+    root_files = {item["name"] for item in tree if isinstance(item, dict) and item.get("type") == "file"}
+    root_dirs = {item["name"] for item in tree if isinstance(item, dict) and item.get("type") == "dir"}
+
+    candidate_paths: list[str] = []
+    for p in ("pyproject.toml", "requirements.txt", "setup.cfg"):
+        if p in root_files:
+            candidate_paths.append(p)
+    for sub in ("python", "backend", "src"):
+        if sub in root_dirs and not candidate_paths:
+            subtree = _gh_api(f"repos/{fn}/contents/{sub}")
+            if isinstance(subtree, list):
+                sfiles = {it["name"] for it in subtree if isinstance(it, dict) and it.get("type") == "file"}
+                for p in ("pyproject.toml", "requirements.txt", "setup.cfg"):
+                    if p in sfiles:
+                        candidate_paths.append(f"{sub}/{p}")
 
     manifest_path = None
     direct_deps: list[dict[str, str]] = []
     unparsed = 0
+    has_build_system = False
 
-    for cand in ("pyproject.toml", "requirements.txt"):
-        if cand in files_by_name:
-            blob = _gh_api(f"repos/{fn}/contents/{cand}")
-            if isinstance(blob, dict) and blob.get("encoding") == "base64":
-                txt = base64.b64decode(blob["content"]).decode("utf-8", errors="replace")
-                deps, unp = parse_manifest(cand, txt)
-                if deps:
-                    manifest_path = cand
-                    direct_deps = deps
-                    unparsed = unp
-                    break
+    for cand in candidate_paths:
+        txt = _decode_gh_blob(_gh_api(f"repos/{fn}/contents/{cand}"))
+        if txt:
+            deps, unp, hbs = parse_manifest(cand, txt)
+            if deps:
+                manifest_path = cand
+                direct_deps = deps
+                unparsed = unp
+                has_build_system = hbs
+                break
 
     if not manifest_path or not direct_deps:
         return None
 
+    manifest_dir = str(Path(manifest_path).parent)
+    lock_candidates = (
+        LOCKFILE_CANDIDATES if manifest_dir == "." else [f"{manifest_dir}/{x}" for x in LOCKFILE_CANDIDATES]
+    )
+    check_dir_files = (
+        root_files
+        if manifest_dir == "."
+        else {
+            it["name"]
+            for it in (_gh_api(f"repos/{fn}/contents/{manifest_dir}") or [])
+            if isinstance(it, dict) and it.get("type") == "file"
+        }
+    )
+
     lockfile_path = None
     lock_pins: dict[str, str] = {}
-    for lc in LOCKFILE_CANDIDATES:
-        if lc in files_by_name:
-            blob = _gh_api(f"repos/{fn}/contents/{lc}")
-            if isinstance(blob, dict) and blob.get("encoding") == "base64":
-                txt = base64.b64decode(blob["content"]).decode("utf-8", errors="replace")
+    for lc in lock_candidates:
+        if Path(lc).name in check_dir_files:
+            txt = _decode_gh_blob(_gh_api(f"repos/{fn}/contents/{lc}"))
+            if txt:
                 parsed_pins = parse_lockfile(lc, txt)
                 if parsed_pins:
                     lockfile_path = lc
@@ -369,46 +437,77 @@ def fetch_repo_files(repo: dict[str, Any]) -> dict[str, Any] | None:
 
     commit_target = lockfile_path or manifest_path
     commits_raw = _gh_api(f"repos/{fn}/commits?path={commit_target}&per_page=40")
-    commit_dates = []
+    commit_history: list[dict[str, str]] = []
     if isinstance(commits_raw, list):
         for c in commits_raw:
+            sha = c.get("sha") or ""
             dt = (((c.get("commit") or {}).get("committer") or {}).get("date")) or ""
-            if dt:
-                commit_dates.append(dt)
+            if sha and dt:
+                commit_history.append({"sha": sha, "date": dt[:10]})
+
+    commit_dates = sorted({c["date"] for c in commit_history})
+    last_dt = _parse_iso_day(commit_dates[-1]) if commit_dates else _parse_iso_day(repo["created_at"])
+    staleness_days = max(0, (SNAPSHOT_UTC - (last_dt or SNAPSHOT_UTC)).days)
+
+    # Fetch historical t_old (>= 90d before SNAPSHOT_UTC, oldest commit in history)
+    t_old_date: str | None = None
+    t_old_deps: list[dict[str, str]] = []
+    t_old_pins: dict[str, str] = {}
+    eligible_old = [c for c in commit_history if (d := _parse_iso_day(c["date"])) and (SNAPSHOT_UTC - d).days >= 90]
+    if eligible_old:
+        oldest = min(eligible_old, key=lambda c: c["date"])
+        old_txt = _decode_gh_blob(_gh_api(f"repos/{fn}/contents/{commit_target}?ref={oldest['sha']}"))
+        if old_txt:
+            t_old_date = oldest["date"]
+            if lockfile_path and commit_target == lockfile_path:
+                t_old_pins = parse_lockfile(lockfile_path, old_txt)
+            else:
+                od, _, _ = parse_manifest(manifest_path, old_txt)
+                t_old_deps = od
 
     return {
         **repo,
         "manifest_path": manifest_path,
+        "is_application": not has_build_system,
         "direct_deps": direct_deps,
         "unparsed_lines": unparsed,
         "has_lockfile": lockfile_path is not None,
         "lockfile_path": lockfile_path,
         "lock_pins": lock_pins,
-        "manifest_commit_dates": sorted(set(commit_dates)),
+        "manifest_commit_dates": commit_dates,
+        "manifest_staleness_days": staleness_days,
+        "t_old_date": t_old_date,
+        "t_old_deps": t_old_deps,
+        "t_old_pins": t_old_pins,
     }
 
 
 def match_cohorts(
     ai_pool: list[dict[str, Any]], sci_pool: list[dict[str, Any]], target_n: int, seed: int
 ) -> list[dict[str, Any]]:
-    """Select balanced 1-to-1 matched AI_AGENT and SCI_PYTHON cohorts."""
     import random
 
     rng = random.Random(seed)
-    ai_sorted = list(ai_pool)
-    rng.shuffle(ai_sorted)
+    ai_by_bin = {b: [r for r in ai_pool if r["star_bin"] == b] for b, _ in STAR_BINS}
+    for b in ai_by_bin:
+        rng.shuffle(ai_by_bin[b])
 
-    # Spread proportionally across available strata
+    # Equal allocation across star strata
+    per_bin_target = math.ceil(target_n / len(STAR_BINS))
     selected_ai: list[dict[str, Any]] = []
-    by_bin = {b: [r for r in ai_sorted if r["star_bin"] == b] for b, _ in STAR_BINS}
-    while len(selected_ai) < target_n and any(by_bin.values()):
+    for b, _ in STAR_BINS:
+        take = ai_by_bin[b][:per_bin_target]
+        selected_ai.extend(take)
+        ai_by_bin[b] = ai_by_bin[b][len(take) :]
+    while len(selected_ai) < target_n and any(ai_by_bin.values()):
         for b, _ in STAR_BINS:
-            if by_bin[b] and len(selected_ai) < target_n:
-                selected_ai.append(by_bin[b].pop(0))
+            if ai_by_bin[b] and len(selected_ai) < target_n:
+                selected_ai.append(ai_by_bin[b].pop(0))
+    selected_ai = selected_ai[:target_n]
 
     unused_sci = list(sci_pool)
     matched: list[dict[str, Any]] = []
-    for ai in selected_ai:
+    for pair_id, ai in enumerate(selected_ai):
         if not unused_sci:
             break
         ai_log = math.log10(max(ai["stars"], 1))
@@ -416,22 +515,23 @@ def match_cohorts(
         best_idx = min(
             range(len(unused_sci)),
             key=lambda i: (
-                (0.0 if unused_sci[i]["star_bin"] == ai["star_bin"] else 1.5)
+                (0.0 if unused_sci[i]["star_bin"] == ai["star_bin"] else 2.0)
                 + abs(math.log10(max(unused_sci[i]["stars"], 1)) - ai_log)
-                + 0.25 * abs(int(unused_sci[i]["created_at"][:4]) - ai_yr)
+                + 0.35 * abs(int(unused_sci[i]["created_at"][:4]) - ai_yr)
             ),
         )
         sci = unused_sci.pop(best_idx)
-        ai_rec = {**ai, "cohort": "AI_AGENT", "match_pair_id": len(matched) // 2}
-        sci_rec = {**sci, "cohort": "SCI_PYTHON", "match_pair_id": len(matched) // 2}
-        matched.extend([ai_rec, sci_rec])
+        matched.append({**ai, "cohort": "AI_AGENT", "match_pair_id": pair_id})
+        matched.append({**sci, "cohort": "SCI_PYTHON", "match_pair_id": pair_id})
     return matched
 
 
 async def _fetch_pypi_one(
-    client: httpx.AsyncClient, sem: asyncio.Semaphore, pkg: str
+    client: httpx.AsyncClient,
+    sem: asyncio.Semaphore,
+    pkg: str,
 ) -> tuple[str, dict[str, Any] | None]:
-    cpath = RAW_DIR / "pypi" / f"{pkg}.json"
+    cpath = RAW_DIR / "pypi_v2" / f"{pkg}.json"
     cached = _cache_read(cpath)
     if cached is not None:
         return pkg, None if cached.get("__missing__") else cached
@@ -442,18 +542,21 @@ async def _fetch_pypi_one(
                 _cache_write(cpath, {"__missing__": True, "status": resp.status_code})
                 return pkg, None
             raw = resp.json()
-            # Store slim PyPI metadata locally so cache stays fast and compact
+            releases_v2: dict[str, list[Any]] = {}
+            for ver, files in (raw.get("releases") or {}).items():
+                if not isinstance(files, list) or not files:
+                    continue
+                unyanked = any(not f.get("yanked", False) for f in files)
+                dates = [str(f.get("upload_time_iso_8601") or f.get("upload_time") or "")[:10] for f in files]
+                dates = [d for d in dates if d]
+                releases_v2[ver] = [unyanked, min(dates) if dates else "2099-01-01"]
             slim = {
                 "info": {
                     "name": (raw.get("info") or {}).get("name", pkg),
                     "version": (raw.get("info") or {}).get("version", ""),
                     "requires_dist": (raw.get("info") or {}).get("requires_dist") or [],
                 },
-                "releases": {
-                    ver: any(not f.get("yanked", False) for f in files)
-                    for ver, files in (raw.get("releases") or {}).items()
-                    if isinstance(files, list) and len(files) > 0
-                },
+                "releases_v2": releases_v2,
             }
             _cache_write(cpath, slim)
             return pkg, slim
@@ -462,9 +565,12 @@ async def _fetch_pypi_one(
 
 
 async def resolve_pypi_dag_pool(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any] | None]:
-    """Resolve PyPI metadata for direct (hop-1) and transitive (hop-2) dependencies."""
     pypi_map: dict[str, dict[str, Any] | None] = {}
-    frontier = sorted({d["name"] for r in repos for d in r["direct_deps"]})
+    frontier = sorted(
+        {d["name"] for r in repos for d in r["direct_deps"]}
+        | {d["name"] for r in repos for d in r.get("t_old_deps", [])}
+        | {p for r in repos for p in r.get("t_old_pins", {})}
+    )
 
     sem = asyncio.Semaphore(15)
     async with httpx.AsyncClient(headers={"User-Agent": "RBA-Lab-Study3/1.0"}) as client:
@@ -485,19 +591,26 @@ async def resolve_pypi_dag_pool(repos: list[dict[str, Any]]) -> dict[str, dict[s
     return pypi_map
 
 
-def latest_allowed_version(meta: dict[str, Any] | None, spec_str: str) -> str | None:
+def latest_allowed_version(
+    meta: dict[str, Any] | None,
+    spec_str: str,
+    as_of_date: str | None = None,
+) -> str | None:
     if not meta:
         return None
-    releases: dict[str, bool] = meta.get("releases") or {}
+    releases_v2: dict[str, list[Any]] = meta.get("releases_v2") or {}
     fallback = str((meta.get("info") or {}).get("version") or "")
     try:
         ss = SpecifierSet(spec_str) if spec_str else SpecifierSet("")
     except InvalidSpecifier:
-        return fallback or None
+        return None if as_of_date else (fallback or None)
     allow_pre = bool(ss.prereleases)
     valid_vers: list[Version] = []
-    for ver_str, has_unyanked in releases.items():
+    for ver_str, info in releases_v2.items():
+        has_unyanked, up_date = bool(info[0]), str(info[1])
         if not has_unyanked:
+            continue
+        if as_of_date and up_date > as_of_date:
             continue
         try:
             v = Version(ver_str)
@@ -509,14 +622,15 @@ def latest_allowed_version(meta: dict[str, Any] | None, spec_str: str) -> str | 
             valid_vers.append(v)
     if valid_vers:
         return str(max(valid_vers))
-    return fallback or None
+    return None if as_of_date else (fallback or None)
 
 
 def build_repo_dag(
-    repo: dict[str, Any],
+    deps: list[dict[str, str]],
+    lock_pins: dict[str, str],
     pypi_map: dict[str, dict[str, Any] | None],
+    as_of_date: str | None = None,
 ) -> tuple[nx.DiGraph, dict[str, str], dict[str, str], int, int]:
-    """Construct 2-hop NetworkX DAG and resolved {pkg: version} under latest-allowed & lockfile."""
     g = nx.DiGraph()
     root = "__ROOT__"
     g.add_node(root, depth=0)
@@ -527,17 +641,17 @@ def build_repo_dag(
     direct_resolved = 0
 
     q: deque[tuple[str, int]] = deque()
-    for d in repo["direct_deps"]:
+    for d in deps:
         pkg = d["name"]
         direct_attempted += 1
         meta = pypi_map.get(pkg)
         if meta is not None:
             direct_resolved += 1
-        ver = latest_allowed_version(meta, d["spec"])
+        ver = latest_allowed_version(meta, d["spec"], as_of_date=as_of_date)
         if ver:
             latest_versions[pkg] = ver
-        if pkg in repo["lock_pins"]:
-            lock_versions[pkg] = repo["lock_pins"][pkg]
+        if pkg in lock_pins:
+            lock_versions[pkg] = lock_pins[pkg]
         elif ver:
             lock_versions[pkg] = ver
         g.add_node(pkg, depth=1)
@@ -559,11 +673,11 @@ def build_repo_dag(
             child_meta = pypi_map.get(child)
             if child not in g:
                 g.add_node(child, depth=depth + 1)
-                c_ver = latest_allowed_version(child_meta, spec)
+                c_ver = latest_allowed_version(child_meta, spec, as_of_date=as_of_date)
                 if c_ver:
                     latest_versions[child] = c_ver
-                if child in repo["lock_pins"]:
-                    lock_versions[child] = repo["lock_pins"][child]
+                if child in lock_pins:
+                    lock_versions[child] = lock_pins[child]
                 elif c_ver:
                     lock_versions[child] = c_ver
                 if depth + 1 < 3:
@@ -573,13 +687,34 @@ def build_repo_dag(
     return g, latest_versions, lock_versions, direct_attempted, direct_resolved
 
 
-async def query_osv_versions_and_vulns(
+def _slim_vuln_v2(raw: dict[str, Any]) -> dict[str, Any]:
+    vid = str(raw.get("id") or "")
+    aliases = [str(a) for a in (raw.get("aliases") or [])]
+    all_ids = [vid, *aliases]
+    cves = sorted(x for x in all_ids if x.startswith("CVE-"))
+    ghsas = sorted(x for x in all_ids if x.startswith("GHSA-"))
+    canonical = cves[0] if cves else (ghsas[0] if ghsas else vid)
+
+    db_sev = str((raw.get("database_specific") or {}).get("severity") or "").upper()
+    is_hc = db_sev in {"HIGH", "CRITICAL"}
+    for s in raw.get("severity") or []:
+        score_str = str(s.get("score") or "")
+        if score_str.replace(".", "", 1).isdigit() and float(score_str) >= 7.0:
+            is_hc = True
+    return {
+        "id": vid,
+        "canonical_id": canonical,
+        "published": str(raw.get("published") or "")[:10],
+        "is_high_crit": is_hc,
+        "severity_label": db_sev or ("HIGH_CRIT" if is_hc else "MOD_LOW_UNK"),
+    }
+
+
+async def query_osv_versioned(
     pairs: set[tuple[str, str]],
-    unique_pkgs: set[str],
-) -> tuple[dict[tuple[str, str], list[str]], dict[str, list[str]], dict[str, dict[str, Any]]]:
-    """Query OSV.dev querybatch for exact (pkg, ver) pairs and per-package advisory histories."""
+) -> tuple[dict[tuple[str, str], list[str]], dict[str, dict[str, Any]]]:
+    """Query OSV.dev versioned querybatch and fetch canonical alias-deduped vuln details."""
     pair_list = sorted(pairs)
-    pair_vulns: dict[tuple[str, str], list[str]] = {}
     ver_cache = RAW_DIR / "osv" / "version_cache.json"
     cached_ver = _cache_read(ver_cache) or {}
 
@@ -597,33 +732,12 @@ async def query_osv_versions_and_vulns(
         if missing_pairs:
             _cache_write(ver_cache, cached_ver)
 
-        for pkg, ver in pair_list:
-            pair_vulns[(pkg, ver)] = cached_ver.get(f"{pkg}=={ver}", [])
-
-        # Package-level advisory list for survival analysis (H1d)
-        pkg_cache = RAW_DIR / "osv" / "pkg_vulns_cache.json"
-        cached_pkg = _cache_read(pkg_cache) or {}
-        missing_pkgs = sorted(p for p in unique_pkgs if p not in cached_pkg)
-        for i in range(0, len(missing_pkgs), 500):
-            chunk = missing_pkgs[i : i + 500]
-            payload = {"queries": [{"package": {"name": pkg, "ecosystem": "PyPI"}} for pkg in chunk]}
-            resp = await client.post("https://api.osv.dev/v1/querybatch", json=payload, timeout=30.0)
-            resp.raise_for_status()
-            for pkg, item in zip(chunk, resp.json().get("results", []), strict=True):
-                cached_pkg[pkg] = [v["id"] for v in item.get("vulns", [])]
-        if missing_pkgs:
-            _cache_write(pkg_cache, cached_pkg)
-
-        pkg_vulns = {p: cached_pkg.get(p, []) for p in unique_pkgs}
-
-        # Fetch unique vulnerability details (cached individually)
-        all_vids = sorted(
-            {vid for vids in pair_vulns.values() for vid in vids} | {vid for vids in pkg_vulns.values() for vid in vids}
-        )
+        pair_vulns = {(pkg, ver): cached_ver.get(f"{pkg}=={ver}", []) for pkg, ver in pair_list}
+        all_vids = sorted({vid for vids in pair_vulns.values() for vid in vids})
         vuln_details: dict[str, dict[str, Any]] = {}
         todo_vids: list[str] = []
         for vid in all_vids:
-            vp = RAW_DIR / "osv" / "vulns" / f"{vid}.json"
+            vp = RAW_DIR / "osv" / "vulns_v2" / f"{vid}.json"
             c = _cache_read(vp)
             if c is not None:
                 vuln_details[vid] = c
@@ -637,9 +751,8 @@ async def query_osv_versions_and_vulns(
                 try:
                     r = await client.get(f"https://api.osv.dev/v1/vulns/{vid}", timeout=15.0)
                     if r.status_code == 200:
-                        raw = r.json()
-                        slim = _slim_vuln(raw)
-                        _cache_write(RAW_DIR / "osv" / "vulns" / f"{vid}.json", slim)
+                        slim = _slim_vuln_v2(r.json())
+                        _cache_write(RAW_DIR / "osv" / "vulns_v2" / f"{vid}.json", slim)
                         vuln_details[vid] = slim
                 except Exception:
                     pass
@@ -647,58 +760,40 @@ async def query_osv_versions_and_vulns(
         if todo_vids:
             await asyncio.gather(*[_fetch_v(v) for v in todo_vids])
 
-    return pair_vulns, pkg_vulns, vuln_details
+    return pair_vulns, vuln_details
 
 
-def _slim_vuln(raw: dict[str, Any]) -> dict[str, Any]:
-    db_sev = str((raw.get("database_specific") or {}).get("severity") or "").upper()
-    is_hc = db_sev in {"HIGH", "CRITICAL"}
-    for s in raw.get("severity") or []:
-        score_str = str(s.get("score") or "")
-        # Coarse check on CVSS v3/v4 vector numeric base or direct score
-        if score_str.replace(".", "", 1).isdigit() and float(score_str) >= 7.0:
-            is_hc = True
-    return {
-        "id": raw.get("id", ""),
-        "published": str(raw.get("published") or "")[:10],
-        "is_high_crit": is_hc,
-        "severity_label": db_sev or ("HIGH_CRIT" if is_hc else "MOD_LOW_UNK"),
-    }
-
-
-def _parse_iso_day(s: str) -> datetime | None:
-    if not s:
-        return None
-    try:
-        return datetime.fromisoformat(s[:10]).replace(tzinfo=UTC)
-    except ValueError:
-        return None
-
-
-def _count_cves(
+def _count_canonical_cves(
     ver_map: dict[str, str],
     direct_names: set[str],
     trans_names: set[str],
     pair_vulns: dict[tuple[str, str], list[str]],
     vuln_details: dict[str, dict[str, Any]],
-) -> tuple[set[str], set[str], int]:
-    dir_cves: set[str] = set()
-    tr_cves: set[str] = set()
-    hc_cves: set[str] = set()
+) -> tuple[set[str], set[str], int, dict[str, str]]:
+    """Return deduplicated canonical CVE sets (direct, transitive, high_crit_count, {cid: pub_date})."""
+    dir_cids: set[str] = set()
+    tr_cids: set[str] = set()
+    hc_cids: set[str] = set()
+    cid_pub: dict[str, str] = {}
+
     for p, v in ver_map.items():
-        vids = pair_vulns.get((p, v), [])
-        if p in direct_names:
-            dir_cves.update(vids)
-        elif p in trans_names:
-            tr_cves.update(vids)
-        for vid in vids:
-            if (vuln_details.get(vid) or {}).get("is_high_crit"):
-                hc_cves.add(vid)
-    return dir_cves, tr_cves, len(hc_cves)
+        for vid in pair_vulns.get((p, v), []):
+            meta = vuln_details.get(vid) or {"canonical_id": vid, "published": "", "is_high_crit": False}
+            cid = str(meta.get("canonical_id") or vid)
+            pub = str(meta.get("published") or "")
+            if cid not in cid_pub or (pub and (not cid_pub[cid] or pub < cid_pub[cid])):
+                cid_pub[cid] = pub
+            if p in direct_names:
+                dir_cids.add(cid)
+            elif p in trans_names:
+                tr_cids.add(cid)
+            if meta.get("is_high_crit"):
+                hc_cids.add(cid)
+    return dir_cids, tr_cids, len(hc_cids), cid_pub
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Harvest and enrich Study 3 repo cohorts.")
+    parser = argparse.ArgumentParser(description="Harvest and enrich Study 3 repo cohorts (Amendment 001).")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true", help="Run Midterm pilot (20 AI_AGENT vs 20 SCI_PYTHON)")
     mode.add_argument("--full", action="store_true", help="Run full sweep (120 AI_AGENT vs 120 SCI_PYTHON)")
@@ -707,34 +802,44 @@ def main() -> None:
 
     PROC_DIR.mkdir(parents=True, exist_ok=True)
     target_n = 20 if args.pilot else 120
-    per_bin_pool = 18 if args.pilot else 80
+    per_bin_pool = 25 if args.pilot else 90
 
     ai_raw = discover_candidates("AI_AGENT", per_bin=per_bin_pool)
-    sci_raw = discover_candidates("SCI_PYTHON", per_bin=per_bin_pool * 2)
+    sci_raw = discover_candidates("SCI_PYTHON", per_bin=int(per_bin_pool * 1.5))
     print(f"Discovered raw candidates: AI_AGENT={len(ai_raw)}, SCI_PYTHON={len(sci_raw)}")
 
-    def _enrich_pool(cands: list[dict[str, Any]], is_ai: bool, cap: int) -> tuple[list[dict[str, Any]], int, int]:
+    def _enrich_stratified(
+        cands: list[dict[str, Any]],
+        is_ai: bool,
+        per_bin_cap: int,
+    ) -> tuple[list[dict[str, Any]], int, int]:
         valid: list[dict[str, Any]] = []
         attempted = 0
-        for c in cands:
-            if len(valid) >= cap:
-                break
-            attempted += 1
-            rec = fetch_repo_files(c)
-            if not rec:
-                continue
-            dep_names = {d["name"] for d in rec["direct_deps"]}
-            has_ai_dep = bool(dep_names & AI_DEPS)
-            if is_ai and not (has_ai_dep or rec["text_has_ai"]):
-                continue
-            if (not is_ai) and (has_ai_dep or rec["text_has_ai"]):
-                continue
-            valid.append(rec)
+        for bin_name, _ in STAR_BINS:
+            bin_valid: list[dict[str, Any]] = []
+            for c in cands:
+                if c["star_bin"] != bin_name:
+                    continue
+                if len(bin_valid) >= per_bin_cap:
+                    break
+                attempted += 1
+                rec = fetch_repo_files(c)
+                if not rec:
+                    continue
+                dep_names = {d["name"] for d in rec["direct_deps"]}
+                has_ai_dep = bool(dep_names & AI_DEPS)
+                if is_ai and not (has_ai_dep or rec["text_has_ai"]):
+                    continue
+                if (not is_ai) and (has_ai_dep or rec["text_has_ai"]):
+                    continue
+                bin_valid.append(rec)
+            valid.extend(bin_valid)
         return valid, attempted, len(valid)
 
-    pool_cap = int(target_n * 1.45)
-    ai_valid, ai_att, ai_ok = _enrich_pool(ai_raw, is_ai=True, cap=pool_cap)
-    sci_valid, sci_att, sci_ok = _enrich_pool(sci_raw, is_ai=False, cap=int(target_n * 2.0))
+    ai_bin_cap = math.ceil(target_n * 1.5 / len(STAR_BINS))
+    sci_bin_cap = math.ceil(target_n * 2.1 / len(STAR_BINS))
+    ai_valid, ai_att, ai_ok = _enrich_stratified(ai_raw, is_ai=True, per_bin_cap=ai_bin_cap)
+    sci_valid, sci_att, sci_ok = _enrich_stratified(sci_raw, is_ai=False, per_bin_cap=sci_bin_cap)
     print(f"Parsed manifests: AI_AGENT {ai_ok}/{ai_att}, SCI_PYTHON {sci_ok}/{sci_att}")
 
     matched = match_cohorts(ai_valid, sci_valid, target_n=target_n, seed=args.seed)
@@ -745,27 +850,57 @@ def main() -> None:
     pypi_map = asyncio.run(resolve_pypi_dag_pool(matched))
 
     unique_pairs: set[tuple[str, str]] = set()
-    unique_pkgs: set[str] = set()
     built: list[dict[str, Any]] = []
     tot_dir_att = 0
     tot_dir_res = 0
 
     for rec in matched:
-        dag, latest_vers, lock_vers, d_att, d_res = build_repo_dag(rec, pypi_map)
+        dag, latest_vers, lock_vers, d_att, d_res = build_repo_dag(rec["direct_deps"], rec["lock_pins"], pypi_map)
         tot_dir_att += d_att
         tot_dir_res += d_res
-        for p, v in latest_vers.items():
+        for p, v in list(latest_vers.items()) + list(lock_vers.items()):
             unique_pairs.add((p, v))
-            unique_pkgs.add(p)
-        for p, v in lock_vers.items():
-            unique_pairs.add((p, v))
-            unique_pkgs.add(p)
-        built.append((rec, dag, latest_vers, lock_vers))
 
-    pair_vulns, pkg_vulns, vuln_details = asyncio.run(query_osv_versions_and_vulns(unique_pairs, unique_pkgs))
+        # Historical t_old snapshot resolution (Amendment 001 Fix D)
+        old_vers: dict[str, str] = {}
+        old_direct: set[str] = set()
+        old_trans: set[str] = set()
+        if rec["t_old_date"]:
+            if rec["t_old_pins"]:
+                old_vers = dict(rec["t_old_pins"])
+                old_direct = {d["name"] for d in rec["direct_deps"]}
+                old_trans = set(old_vers) - old_direct
+            elif rec["t_old_deps"]:
+                odag, olat, _, _, _ = build_repo_dag(
+                    rec["t_old_deps"],
+                    {},
+                    pypi_map,
+                    as_of_date=rec["t_old_date"],
+                )
+                old_vers = olat
+                old_direct = {d["name"] for d in rec["t_old_deps"]}
+                old_trans = set(odag.nodes) - old_direct - {"__ROOT__"}
+            for p, v in old_vers.items():
+                unique_pairs.add((p, v))
+
+        built.append(
+            {
+                "rec": rec,
+                "dag": dag,
+                "latest_vers": latest_vers,
+                "lock_vers": lock_vers,
+                "old_vers": old_vers,
+                "old_direct": old_direct,
+                "old_trans": old_trans,
+            }
+        )
+
+    pair_vulns, vuln_details = asyncio.run(query_osv_versioned(unique_pairs))
 
     out_records: list[dict[str, Any]] = []
-    for rec, dag, latest_vers, lock_vers in built:
+    for item in built:
+        rec = item["rec"]
+        dag = item["dag"]
         direct_names = {d["name"] for d in rec["direct_deps"]}
         trans_names = set(dag.nodes) - direct_names - {"__ROOT__"}
         n_dir = len(rec["direct_deps"])
@@ -773,47 +908,54 @@ def main() -> None:
         upper_n = sum(d["pin_class"] == "upper_bound" for d in rec["direct_deps"])
         unbnd_n = sum(d["pin_class"] == "unbounded" for d in rec["direct_deps"])
 
-        l_dir, l_tr, l_hc = _count_cves(latest_vers, direct_names, trans_names, pair_vulns, vuln_details)
-        k_dir, k_tr, k_hc = _count_cves(lock_vers, direct_names, trans_names, pair_vulns, vuln_details)
+        l_dir, l_tr, l_hc, l_pub = _count_canonical_cves(
+            item["latest_vers"], direct_names, trans_names, pair_vulns, vuln_details
+        )
+        k_dir, k_tr, k_hc, k_pub = _count_canonical_cves(
+            item["lock_vers"], direct_names, trans_names, pair_vulns, vuln_details
+        )
         l_tot = l_dir | l_tr
         k_tot = k_dir | k_tr
 
-        # Remediation survival pairs (post-creation OSV advisories across repo DAG)
         created_dt = _parse_iso_day(rec["created_at"]) or SNAPSHOT_UTC
         commit_dts = [d for s in rec["manifest_commit_dates"] if (d := _parse_iso_day(s)) is not None]
         active_cves = k_tot if rec["has_lockfile"] else l_tot
+        active_pub = k_pub if rec["has_lockfile"] else l_pub
 
+        unpatched_ages = [
+            max(1, (SNAPSHOT_UTC - pub_dt).days)
+            for cid in active_cves
+            if (pub_dt := _parse_iso_day(active_pub.get(cid, ""))) is not None and pub_dt <= SNAPSHOT_UTC
+        ]
+        median_unpatched_age = float(sorted(unpatched_ages)[len(unpatched_ages) // 2]) if unpatched_ages else None
+
+        # Ground-truth longitudinal remediation survival from t_old snapshot (>=90d before HEAD)
         survival_events: list[dict[str, Any]] = []
         placebo_events: list[dict[str, Any]] = []
-        seen_vids: set[str] = set()
-        for pkg in direct_names | trans_names:
-            for vid in pkg_vulns.get(pkg, []):
-                if vid in seen_vids:
+        if rec["t_old_date"] and item["old_vers"]:
+            t_old_dt = _parse_iso_day(rec["t_old_date"]) or created_dt
+            o_dir, o_tr, _, o_pub = _count_canonical_cves(
+                item["old_vers"], item["old_direct"], item["old_trans"], pair_vulns, vuln_details
+            )
+            for cid in sorted(o_dir | o_tr):
+                pub_dt = _parse_iso_day(o_pub.get(cid, ""))
+                if not pub_dt or pub_dt >= SNAPSHOT_UTC:
                     continue
-                seen_vids.add(vid)
-                pub_str = (vuln_details.get(vid) or {}).get("published", "")
-                pub_dt = _parse_iso_day(pub_str)
-                if not pub_dt or pub_dt < created_dt or pub_dt >= SNAPSHOT_UTC:
-                    continue
-                still_vuln = vid in active_cves
-                if still_vuln:
-                    dur = max(1, (SNAPSHOT_UTC - pub_dt).days)
-                    survival_events.append({"vid": vid, "event": 0, "days": dur})
+                risk_start = max(pub_dt, t_old_dt)
+                if cid in active_cves:
+                    survival_events.append({"cid": cid, "event": 0, "days": max(1, (SNAPSHOT_UTC - risk_start).days)})
                 else:
-                    after = [c for c in commit_dts if c >= pub_dt]
-                    if after:
-                        dur = max(1, (min(after) - pub_dt).days)
-                        survival_events.append({"vid": vid, "event": 1, "days": dur})
+                    after = [c for c in commit_dts if c >= risk_start]
+                    dur = max(1, (min(after) - risk_start).days) if after else 1
+                    survival_events.append({"cid": cid, "event": 1, "days": dur})
 
-                # NC-2b placebo date (-180d)
-                p_pub = pub_dt - timedelta(days=180)
-                if p_pub >= created_dt:
-                    if still_vuln:
-                        placebo_events.append({"vid": vid, "event": 0, "days": max(1, (SNAPSHOT_UTC - p_pub).days)})
-                    else:
-                        after_p = [c for c in commit_dts if c >= p_pub]
-                        if after_p:
-                            placebo_events.append({"vid": vid, "event": 1, "days": max(1, (min(after_p) - p_pub).days)})
+                p_start = max(pub_dt - timedelta(days=180), t_old_dt)
+                if cid in active_cves:
+                    placebo_events.append({"cid": cid, "event": 0, "days": max(1, (SNAPSHOT_UTC - p_start).days)})
+                else:
+                    after_p = [c for c in commit_dts if c >= p_start]
+                    dur_p = max(1, (min(after_p) - p_start).days) if after_p else 1
+                    placebo_events.append({"cid": cid, "event": 1, "days": dur_p})
 
         depths = nx.get_node_attributes(dag, "depth")
         out_records.append(
@@ -827,8 +969,11 @@ def main() -> None:
                 "created_at": rec["created_at"][:10],
                 "repo_age_days": max(1, (SNAPSHOT_UTC - created_dt).days),
                 "manifest_path": rec["manifest_path"],
+                "is_application": rec["is_application"],
                 "has_lockfile": rec["has_lockfile"],
                 "lockfile_path": rec["lockfile_path"],
+                "manifest_staleness_days": rec["manifest_staleness_days"],
+                "t_old_date": rec["t_old_date"],
                 "direct_dep_count": n_dir,
                 "exact_pin_rate": exact_n / n_dir,
                 "upper_bound_rate": upper_n / n_dir,
@@ -844,6 +989,8 @@ def main() -> None:
                 "transitive_vuln_share": (len(l_tr - l_dir) / len(l_tot)) if l_tot else 0.0,
                 "lockfile_total_cve_count": len(k_tot),
                 "lockfile_high_crit_count": k_hc,
+                "active_cve_count": len(active_cves),
+                "unpatched_cve_age_days": median_unpatched_age,
                 "latest_cves": sorted(l_tot),
                 "lockfile_cves": sorted(k_tot),
                 "survival_events": survival_events,
@@ -851,13 +998,13 @@ def main() -> None:
             }
         )
 
-    out_name = "repos_pilot.jsonl" if args.pilot else "repos_full.jsonl"
+    out_name = "repos_pilot_v2.jsonl" if args.pilot else "repos_full.jsonl"
     out_path = PROC_DIR / out_name
     out_path.write_text("\n".join(json.dumps(r) for r in out_records) + "\n", encoding="utf-8")
     out_sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
 
     manifest = {
-        "mode": "pilot" if args.pilot else "full",
+        "mode": "pilot_v2" if args.pilot else "full",
         "snapshot_utc": SNAPSHOT_UTC.isoformat(),
         "seed": args.seed,
         "manifest_parse_stats": {
@@ -877,7 +1024,7 @@ def main() -> None:
         "processed_file": str(out_path),
         "processed_sha256": out_sha,
     }
-    mpath = STUDY_DIR / "data" / ("pilot_manifest.json" if args.pilot else "manifest.json")
+    mpath = STUDY_DIR / "data" / ("pilot_002_manifest.json" if args.pilot else "manifest.json")
     mpath.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps(manifest, indent=2))
 

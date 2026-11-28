@@ -1,0 +1,21 @@
+{
+  "mode": "pilot",
+  "snapshot_utc": "2026-11-28T20:00:00+00:00",
+  "seed": 42,
+  "manifest_parse_stats": {
+    "ai_attempted": 45,
+    "ai_parsed": 29,
+    "sci_attempted": 47,
+    "sci_parsed": 40,
+    "combined_parse_rate": 0.75
+  },
+  "pypi_direct_resolution": {
+    "attempted": 559,
+    "resolved": 559,
+    "rate": 1.0
+  },
+  "n_ai": 20,
+  "n_sci": 20,
+  "processed_file": "C:\\Users\\Hamza Imran\\Desktop\\Research by Ai Agents\\studies\\2026-11-28_ai-agent-supply-chain-cve\\data\\processed\\repos_pilot.jsonl",
+  "processed_sha256": "056695ff4e0e7cb2a9db420e83f5d272121310d2e0c0f6e5cae3293f9ce59576"
+}

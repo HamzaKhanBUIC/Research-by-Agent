@@ -1,0 +1,16 @@
+test_id,hypothesis,metric,test_type,ai_stat,sci_stat,effect,effect_label,stat_val,p_raw,q_bh,significant_fdr_05
+H1a_exact_pin,H1a,exact_pin_rate,mann_whitney_u,0.22195931003980535,0.06339285714285714,0.2075,cliffs_delta,241.5,0.14408930733340844,0.18011163416676054,False
+H1a_upper_bound,H1a,upper_bound_rate,mann_whitney_u,0.31861900461939163,0.11270658263305322,0.2275,cliffs_delta,245.5,0.16924929056863192,0.19528764296380605,False
+H1a_unbounded,H1a,unbounded_rate,mann_whitney_u,0.45942168534080297,0.8239005602240898,-0.39,cliffs_delta,122.0,0.02657051608803519,0.04428419348005865,True
+H1a_has_lockfile,H1a,has_lockfile,fisher_exact,0.35,0.2,2.1538461538461537,odds_ratio,2.1538461538461537,0.48011535108309306,0.48011535108309306,False
+H1b_dag_nodes,H1b,total_dag_nodes,mann_whitney_u,101.55,20.9,0.8975,cliffs_delta,379.5,1.268072485913114e-06,9.510543644348355e-06,True
+H1b_direct_cve,H1b,direct_cve_count,mann_whitney_u,37.35,3.2,0.46,cliffs_delta,292.0,0.0029329458260286497,0.009765625,True
+H1b_transitive_cve,H1b,transitive_cve_count,mann_whitney_u,6.3,0.0,0.2,cliffs_delta,240.0,0.04016134287788318,0.06024201431682477,False
+H1b_total_cve,H1b,total_cve_count,mann_whitney_u,43.65,3.2,0.465,cliffs_delta,293.0,0.0026402860073691707,0.009765625,True
+H1b_has_any_cve,H1b,has_any_cve,fisher_exact,0.55,0.1,11.0,odds_ratio,11.0,0.005735673700078593,0.012290729357311271,True
+H1b_has_high_crit_cve,H1b,has_high_crit_cve,fisher_exact,0.5,0.05,19.0,odds_ratio,19.0,0.0033420517291485033,0.009765625,True
+H1b_ols_transitive_adj,H1b,log1p(transitive_cve_count),ols_hc3_adjusted,0.5023793948254942,0.0,0.39376252489665986,beta_ai_adj,1.0179932319690093,0.3086811724690164,0.3307298276453747,False
+H1b_logit_any_cve_adj,H1b,has_any_cve,logit_adjusted,0.55,0.1,-4.69140685055735,log_odds_ai_adj,-1.608784557346856,0.10766345873639921,0.1468138073678171,False
+H1c_lockfile_vs_latest_cves,H1c,lockfile_minus_latest_cve,wilcoxon_paired,159.1818181818182,21.818181818181817,137.36363636363637,mean_cve_delta,0.0,0.00390625,0.009765625,True
+H1d_survival_logrank,H1d,days_to_patch,logrank_chi2,0.329518779342723,0.9105851413543721,455.0,ai_km_median_days,544.1588866518186,2.347912209606092e-120,3.521868314409138e-119,True
+NC2b_placebo_180d_logrank,NC-2b,placebo_180d_survival,logrank_chi2,0.5088253195374315,0.5991514480723114,5.214656495179987,logrank_chi2_vs_placebo,5.214656495179987,0.022397271191368067,0.041994883483815124,True

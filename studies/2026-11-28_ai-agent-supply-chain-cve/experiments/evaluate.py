@@ -1,9 +1,10 @@
-"""LOCKED Statistical Evaluator for Study 3 (evaluator != generator).
+"""LOCKED Statistical Evaluator for Study 3 (Amendment 001; evaluator != generator).
 
 Computes Wilson 95% CIs, Mann-Whitney U + Cliff's delta, Fisher exact tests,
-HC3 covariate-adjusted regressions, paired lockfile-vs-latest Wilcoxon tests,
-Kaplan-Meier survival + log-rank tests + NC-2a/NC-2b controls, and simultaneous
-Benjamini-Hochberg FDR correction across all m hypothesis tests.
+HC3 covariate-adjusted regressions (controlling for log10_stars, repo_age,
+log1p_dag_nodes, and is_application), paired lockfile-vs-latest Wilcoxon tests,
+longitudinal Kaplan-Meier survival + log-rank + NC-2a/NC-2b controls, stratum/app
+breakdowns, top canonical CVEs, and simultaneous Benjamini-Hochberg FDR (q < 0.05).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import csv
 import hashlib
 import json
 import math
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +44,6 @@ def cliffs_delta(x: np.ndarray, y: np.ndarray) -> float:
 
 
 def logrank_test(d1: np.ndarray, e1: np.ndarray, d2: np.ndarray, e2: np.ndarray) -> tuple[float, float]:
-    """Two-sample Mantel-Cox log-rank test (exact discrete time formulation)."""
     if len(d1) == 0 or len(d2) == 0 or (np.sum(e1) + np.sum(e2)) == 0:
         return 0.0, 1.0
     times = np.unique(np.concatenate([d1[e1 == 1], d2[e2 == 1]]))
@@ -62,8 +63,7 @@ def logrank_test(d1: np.ndarray, e1: np.ndarray, d2: np.ndarray, e2: np.ndarray)
     if var <= 0:
         return 0.0, 1.0
     chi2 = ((o1 - e1_exp) ** 2) / var
-    pval = float(stats.chi2.sf(chi2, df=1))
-    return float(chi2), pval
+    return float(chi2), float(stats.chi2.sf(chi2, df=1))
 
 
 def km_median(days: np.ndarray, events: np.ndarray) -> float | None:
@@ -94,8 +94,52 @@ def permutation_pvalue(x: np.ndarray, y: np.ndarray, n_perm: int = 1000, seed: i
     return (hits + 1) / (n_perm + 1)
 
 
+def _summarize_group(label: str, grp: list[dict[str, Any]]) -> dict[str, Any]:
+    n = len(grp)
+    lf_k = sum(r["has_lockfile"] for r in grp)
+    app_k = sum(r["is_application"] for r in grp)
+    cve_k = sum(r["has_any_cve"] for r in grp)
+    hc_k = sum(r["has_high_crit_cve"] for r in grp)
+    lf_p, lf_lo, lf_hi = wilson_ci(lf_k, n)
+    cv_p, cv_lo, cv_hi = wilson_ci(cve_k, n)
+    hc_p, hc_lo, hc_hi = wilson_ci(hc_k, n)
+
+    d_surv = np.array([ev["days"] for r in grp for ev in r["survival_events"]], dtype=float)
+    e_surv = np.array([ev["event"] for r in grp for ev in r["survival_events"]], dtype=float)
+    ages = [r["unpatched_cve_age_days"] for r in grp if r.get("unpatched_cve_age_days") is not None]
+    return {
+        "cohort": label,
+        "n": n,
+        "stars_median": float(np.median([r["stars"] for r in grp])) if n else 0.0,
+        "age_days_median": float(np.median([r["repo_age_days"] for r in grp])) if n else 0.0,
+        "app_rate": app_k / max(1, n),
+        "staleness_median_days": float(np.median([r["manifest_staleness_days"] for r in grp])) if n else 0.0,
+        "exact_pin_mean": float(np.mean([r["exact_pin_rate"] for r in grp])) if n else 0.0,
+        "upper_bound_mean": float(np.mean([r["upper_bound_rate"] for r in grp])) if n else 0.0,
+        "unbounded_mean": float(np.mean([r["unbounded_rate"] for r in grp])) if n else 0.0,
+        "lockfile_rate": lf_p,
+        "lockfile_ci_low": lf_lo,
+        "lockfile_ci_high": lf_hi,
+        "direct_deps_mean": float(np.mean([r["direct_dep_count"] for r in grp])) if n else 0.0,
+        "dag_nodes_mean": float(np.mean([r["total_dag_nodes"] for r in grp])) if n else 0.0,
+        "direct_cve_mean": float(np.mean([r["direct_cve_count"] for r in grp])) if n else 0.0,
+        "transitive_cve_mean": float(np.mean([r["transitive_cve_count"] for r in grp])) if n else 0.0,
+        "total_cve_mean": float(np.mean([r["total_cve_count"] for r in grp])) if n else 0.0,
+        "has_any_cve_rate": cv_p,
+        "has_any_cve_ci_low": cv_lo,
+        "has_any_cve_ci_high": cv_hi,
+        "has_high_crit_rate": hc_p,
+        "has_high_crit_ci_low": hc_lo,
+        "has_high_crit_ci_high": hc_hi,
+        "unpatched_age_median_days": float(np.median(ages)) if ages else None,
+        "survival_n_pairs": int(len(d_surv)),
+        "survival_events_observed": int(np.sum(e_surv)) if len(e_surv) else 0,
+        "km_median_days": km_median(d_surv, e_surv),
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Locked evaluator for Study 3.")
+    parser = argparse.ArgumentParser(description="Locked evaluator for Study 3 (Amendment 001).")
     parser.add_argument("--input", type=Path, required=True, help="Path to repos JSONL")
     parser.add_argument(
         "--out-prefix",
@@ -113,62 +157,47 @@ def main() -> None:
     ai = [r for r in records if r["cohort"] == "AI_AGENT"]
     sci = [r for r in records if r["cohort"] == "SCI_PYTHON"]
 
-    main_rows: list[dict[str, Any]] = []
-    for cname, grp in [("AI_AGENT", ai), ("SCI_PYTHON", sci)]:
-        n = len(grp)
-        lf_k = sum(r["has_lockfile"] for r in grp)
-        cve_k = sum(r["has_any_cve"] for r in grp)
-        hc_k = sum(r["has_high_crit_cve"] for r in grp)
-        lf_p, lf_lo, lf_hi = wilson_ci(lf_k, n)
-        cv_p, cv_lo, cv_hi = wilson_ci(cve_k, n)
-        hc_p, hc_lo, hc_hi = wilson_ci(hc_k, n)
+    main_rows = [_summarize_group("AI_AGENT", ai), _summarize_group("SCI_PYTHON", sci)]
 
-        d_surv = np.array([ev["days"] for r in grp for ev in r["survival_events"]], dtype=float)
-        e_surv = np.array([ev["event"] for r in grp for ev in r["survival_events"]], dtype=float)
-        main_rows.append(
-            {
-                "cohort": cname,
-                "n": n,
-                "stars_median": float(np.median([r["stars"] for r in grp])),
-                "age_days_median": float(np.median([r["repo_age_days"] for r in grp])),
-                "exact_pin_mean": float(np.mean([r["exact_pin_rate"] for r in grp])),
-                "upper_bound_mean": float(np.mean([r["upper_bound_rate"] for r in grp])),
-                "unbounded_mean": float(np.mean([r["unbounded_rate"] for r in grp])),
-                "lockfile_rate": lf_p,
-                "lockfile_ci_low": lf_lo,
-                "lockfile_ci_high": lf_hi,
-                "direct_deps_mean": float(np.mean([r["direct_dep_count"] for r in grp])),
-                "dag_nodes_mean": float(np.mean([r["total_dag_nodes"] for r in grp])),
-                "direct_cve_mean": float(np.mean([r["direct_cve_count"] for r in grp])),
-                "transitive_cve_mean": float(np.mean([r["transitive_cve_count"] for r in grp])),
-                "total_cve_mean": float(np.mean([r["total_cve_count"] for r in grp])),
-                "has_any_cve_rate": cv_p,
-                "has_any_cve_ci_low": cv_lo,
-                "has_any_cve_ci_high": cv_hi,
-                "has_high_crit_rate": hc_p,
-                "has_high_crit_ci_low": hc_lo,
-                "has_high_crit_ci_high": hc_hi,
-                "survival_n_pairs": int(len(d_surv)),
-                "survival_events_observed": int(np.sum(e_surv)),
-                "km_median_days": km_median(d_surv, e_surv),
-            }
-        )
+    by_stratum: list[dict[str, Any]] = []
+    for sbin in ("50_500", "501_5000", "5001_plus"):
+        for cname, grp in [("AI_AGENT", ai), ("SCI_PYTHON", sci)]:
+            sub = [r for r in grp if r["star_bin"] == sbin]
+            row = _summarize_group(f"{cname}|{sbin}", sub)
+            row["stratum_axis"] = "star_bin"
+            row["stratum_value"] = sbin
+            row["base_cohort"] = cname
+            by_stratum.append(row)
+    for app_flag, app_lbl in [(True, "application"), (False, "library")]:
+        for cname, grp in [("AI_AGENT", ai), ("SCI_PYTHON", sci)]:
+            sub = [r for r in grp if bool(r["is_application"]) == app_flag]
+            row = _summarize_group(f"{cname}|{app_lbl}", sub)
+            row["stratum_axis"] = "artifact_type"
+            row["stratum_value"] = app_lbl
+            row["base_cohort"] = cname
+            by_stratum.append(row)
 
     tests: list[dict[str, Any]] = []
 
-    def add_mw(tid: str, hyp: str, key: str) -> None:
-        xa = np.array([r[key] for r in ai], dtype=float)
-        xs = np.array([r[key] for r in sci], dtype=float)
-        u_stat, pval = stats.mannwhitneyu(xa, xs, alternative="two-sided")
+    def add_mw(
+        tid: str, hyp: str, key: str, grp_a: list[dict[str, Any]] = ai, grp_s: list[dict[str, Any]] = sci
+    ) -> None:
+        xa = np.array([r[key] for r in grp_a if r.get(key) is not None], dtype=float)
+        xs = np.array([r[key] for r in grp_s if r.get(key) is not None], dtype=float)
+        if len(xa) == 0 or len(xs) == 0:
+            u_stat, pval, delta = 0.0, 1.0, 0.0
+        else:
+            u_stat, pval = stats.mannwhitneyu(xa, xs, alternative="two-sided")
+            delta = cliffs_delta(xa, xs)
         tests.append(
             {
                 "test_id": tid,
                 "hypothesis": hyp,
                 "metric": key,
                 "test_type": "mann_whitney_u",
-                "ai_stat": float(np.mean(xa)),
-                "sci_stat": float(np.mean(xs)),
-                "effect": cliffs_delta(xa, xs),
+                "ai_stat": float(np.mean(xa)) if len(xa) else 0.0,
+                "sci_stat": float(np.mean(xs)) if len(xs) else 0.0,
+                "effect": float(delta),
                 "effect_label": "cliffs_delta",
                 "stat_val": float(u_stat),
                 "p_raw": float(pval),
@@ -202,7 +231,7 @@ def main() -> None:
     add_mw("H1a_unbounded", "H1a", "unbounded_rate")
     add_fisher("H1a_has_lockfile", "H1a", "has_lockfile")
 
-    # H1b continuous/count & Fisher
+    # H1b
     add_mw("H1b_dag_nodes", "H1b", "total_dag_nodes")
     add_mw("H1b_direct_cve", "H1b", "direct_cve_count")
     add_mw("H1b_transitive_cve", "H1b", "transitive_cve_count")
@@ -210,12 +239,13 @@ def main() -> None:
     add_fisher("H1b_has_any_cve", "H1b", "has_any_cve")
     add_fisher("H1b_has_high_crit_cve", "H1b", "has_high_crit_cve")
 
-    # H1b covariate-adjusted OLS (HC3) & Logit
+    # H1b covariate-adjusted OLS (HC3) & Logit (including is_application)
     is_ai = np.array([1.0 if r["cohort"] == "AI_AGENT" else 0.0 for r in records])
     log_stars = np.array([r["log10_stars"] for r in records], dtype=float)
     age_yrs = np.array([r["repo_age_days"] / 365.25 for r in records], dtype=float)
     log_dag = np.log1p(np.array([r["total_dag_nodes"] for r in records], dtype=float))
-    x_mat = sm.add_constant(np.column_stack([is_ai, log_stars, age_yrs, log_dag]))
+    is_app = np.array([1.0 if r["is_application"] else 0.0 for r in records], dtype=float)
+    x_mat = sm.add_constant(np.column_stack([is_ai, log_stars, age_yrs, log_dag, is_app]))
     y_tr = np.log1p(np.array([r["transitive_cve_count"] for r in records], dtype=float))
     ols_tr = sm.OLS(y_tr, x_mat).fit(cov_type="HC3")
     tests.append(
@@ -280,7 +310,10 @@ def main() -> None:
             }
         )
 
-    # H1d survival logrank (AI vs SCI) & NC-2b placebo (-180d vs observed)
+    # H1d staleness, unpatched CVE age, & longitudinal survival logrank + NC-2b placebo
+    add_mw("H1d_manifest_staleness", "H1d", "manifest_staleness_days")
+    add_mw("H1d_unpatched_cve_age", "H1d", "unpatched_cve_age_days")
+
     d_ai = np.array([ev["days"] for r in ai for ev in r["survival_events"]], dtype=float)
     e_ai = np.array([ev["event"] for r in ai for ev in r["survival_events"]], dtype=float)
     d_sc = np.array([ev["days"] for r in sci for ev in r["survival_events"]], dtype=float)
@@ -321,14 +354,12 @@ def main() -> None:
         }
     )
 
-    # Simultaneous BH-FDR across all m tests
     pvals = np.array([t["p_raw"] for t in tests], dtype=float)
     qvals = stats.false_discovery_control(pvals, method="bh")
     for t, q in zip(tests, qvals, strict=True):
         t["q_bh"] = float(q)
         t["significant_fdr_05"] = bool(q < 0.05)
 
-    # NC-2a permutation checks (diagnostics)
     nc2a = {
         "unbounded_rate_perm_p": permutation_pvalue(
             np.array([r["unbounded_rate"] for r in ai]),
@@ -349,6 +380,20 @@ def main() -> None:
         ),
     }
 
+    # Top recurring canonical CVEs across cohorts
+    ai_cnt = Counter(cid for r in ai for cid in (r["lockfile_cves"] if r["has_lockfile"] else r["latest_cves"]))
+    sci_cnt = Counter(cid for r in sci for cid in (r["lockfile_cves"] if r["has_lockfile"] else r["latest_cves"]))
+    top_cids = sorted(set(ai_cnt) | set(sci_cnt), key=lambda c: ai_cnt[c] + sci_cnt[c], reverse=True)[:25]
+    top_cve_rows = [
+        {
+            "canonical_id": cid,
+            "ai_repo_count": ai_cnt[cid],
+            "sci_repo_count": sci_cnt[cid],
+            "total": ai_cnt[cid] + sci_cnt[cid],
+        }
+        for cid in top_cids
+    ]
+
     summary = {
         "input_file": str(in_path),
         "input_sha256": in_sha,
@@ -360,21 +405,25 @@ def main() -> None:
         "total_tests_m": len(tests),
         "significant_fdr_05_count": sum(t["significant_fdr_05"] for t in tests),
         "main_results": main_rows,
+        "by_stratum": by_stratum,
         "hypothesis_tests": tests,
+        "top_cves": top_cve_rows,
     }
 
     pfx = "" if args.out_prefix == "final" else f"{args.out_prefix}_"
     (TABLES_DIR / f"{pfx}results_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
-    with (TABLES_DIR / f"{pfx}main_results.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(main_rows[0].keys()))
-        w.writeheader()
-        w.writerows(main_rows)
-
-    with (TABLES_DIR / f"{pfx}hypothesis_tests.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(tests[0].keys()))
-        w.writeheader()
-        w.writerows(tests)
+    for fname, rows in [
+        (f"{pfx}main_results.csv", main_rows),
+        (f"{pfx}by_stratum.csv", by_stratum),
+        (f"{pfx}hypothesis_tests.csv", tests),
+        (f"{pfx}top_cves.csv", top_cve_rows),
+    ]:
+        if rows:
+            with (TABLES_DIR / fname).open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+                w.writeheader()
+                w.writerows(rows)
 
     print(
         json.dumps(

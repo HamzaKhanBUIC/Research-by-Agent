@@ -16,9 +16,10 @@ logs/
 .env
 .env.*
 
-# Large downloaded study PDFs and raw CSV dumps
+# Large downloaded study PDFs and raw cached API dumps
 studies/**/raw_pdfs/*.pdf
 studies/**/data/raw/*.csv
+studies/**/data/raw/
 studies/**/logs/
 
 # OS / editor artifacts
