@@ -1,0 +1,92 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[capitalize]{cleveref}
+\usepackage[margin=0.8in]{geometry}
+
+\title{The Pinning Paradox: Strict Direct Constraints Coexist with Amplified Transitive CVE Burden and Lockfile Staleness in AI/Agent Python Repositories}
+\author{Hamza Imran \and Research by Agent (RBA-Lab)}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Python repositories powering AI agents rely on fast-moving LLM orchestration SDKs, yet how their dependency hygiene and vulnerability exposure compare to scientific Python software remained unquantified under matched controls. We pre-registered and executed a caliper-matched empirical audit of $N=142$ contemporary ($2021$--$2026$) GitHub Python repositories ($71$ \texttt{AI\_AGENT} paired 1-to-1 with $71$ \texttt{SCI\_PYTHON}; median $\log_{10}\text{stars}$ diff $+0.0757$, median age diff $-70$~days; $99.95\%$ PyPI resolution across $2,065/2,066$ direct dependencies) evaluated against canonical alias-deduplicated \texttt{OSV.dev} advisories, 2-hop \texttt{NetworkX} DAGs, lockfiles, and historical ($\ge 90$-day pre-HEAD) snapshots. Controlling Benjamini--Hochberg FDR across all $m=21$ tests ($19$ significant at $q<0.05$), we refute our pinning-decay expectation ($H_{1a}$ reversed): \texttt{AI\_AGENT} projects use $6.5\times$ higher exact pinning ($27.18\%$ vs.\ $4.16\%$, Cliff's $\delta=+0.284$, $q=0.000293$) and lower unbounded ranges ($51.31\%$ vs.\ $83.09\%$, $q=1.76\times10^{-5}$). Yet $2.73\times$ larger 2-hop DAGs ($91.83$ vs.\ $33.63$ nodes, $q=5.61\times10^{-10}$) drive $50.70\%$ ($36/71$) latest-allowed CVE prevalence vs.\ $5.63\%$ ($4/71$) in \texttt{SCI\_PYTHON} ($\mathrm{OR}=17.23$, $q=6.95\times10^{-9}$) and $67.61\%$ vs.\ $26.76\%$ active CVE prevalence ($q=3.88\times10^{-6}$), persisting in \texttt{HC3} regressions controlling for stars, age, DAG size, and library-vs.-application status ($q\le0.0398$). Across $49$ lockfile repositories ($H_{1c}$), static lockfiles trap $67.24$ mean canonical CVEs vs.\ $4.14$ under naive latest-allowed scans ($q=2.03\times10^{-7}$; $109.42$ vs.\ $6.67$ in \texttt{AI\_AGENT}), alongside $4.5\times$ greater manifest staleness ($310.0\text{d}$ vs.\ $69.0\text{d}$, $q=0.00534$) and lower longitudinal remediation ($66.28\%$ vs.\ $83.85\%$, log-rank $\chi^2=454.76$, $q=1.40\times10^{-99}$).
+\end{abstract}
+
+\section{Introduction}
+Python package ecosystems link downstream applications to deeply nested dependency graphs \cite{Alfadel2023empirical,Ruohonen2021a}. Empirical audits of \texttt{PyPI} and \texttt{npm} demonstrate how permissive version ranges silently admit vulnerable releases \cite{Decan2018on,Zerouali2022on,Liu2022demystifying,Mahon2025pypitfall}, compounded by dependency conflicts \cite{Wang2020watchman}, malicious uploads \cite{Guo2023an,Zhang2025killing}, maintainer weak links \cite{Zahan2022what}, dev-vs.-production mismatches \cite{Latendresse2022not}, metadata gaps \cite{Gao2024pyradar}, and topology-driven future advisory risk \cite{Shafin2026patchrisk,Okafor2024sok}. Recently, \cite{Hasan2026model} audited $1,899$ MCP servers and exposed widespread security and maintainability flaws across agent tooling. However, whether AI/agent Python repositories suffer elevated \texttt{OSV.dev} exposure from looser pinning---or from structural DAG expansion and stale lockfiles---remained untested against matched baseline repositories. Following preregistration \cite{Nosek2018the} and survival standards \cite{Kaplan1958nonparametric}, we evaluate hypotheses $H_{1a}$--$H_{1d}$ under joint Benjamini--Hochberg FDR control \cite{Benjamini1995controlling}.
+
+\section{Pre-Registered Design and Methodology}
+We locked hypotheses and [`evaluate.py`] prior to full sweeps, applying Protocol Amendments 001 and 001b after two Midterm pilots (`pilot_001`/`pilot_002` `REVISE`) eliminated star/age imbalance, added `setup.cfg`/`setup.py` AST parsing and `is_application` adjustment, deduplicated `GHSA`/`PYSEC` aliases into canonical `CVE-*` identifiers, and introduced historical ($\ge 90$-day pre-HEAD) `t_old` snapshots (`pilot_003` passed `GO`: $96.67\%$ eligible parse rate, $99.84\%$ PyPI resolution, $+0.0282$ $\log_{10}\text{stars}$ diff).
+
+From $376$ \texttt{AI\_AGENT} and $287$ \texttt{SCI\_PYTHON} contemporary ($2021$--$2026$, active $\ge 2025$) GitHub Python candidates, stratified inspection evaluated $212$ and $201$ repositories ($172$ and $181$ eligible with manifests, $95.47\%$ eligible parse rate [$337/353$], $81.60\%$ raw). Hard caliper matching ($|\Delta \log_{10}\text{stars}|\le 0.25$, $|\Delta\text{age}|\le 365\text{d}$) yielded $N=71$ pairs ($142$ repositories; `stars` median $425$ vs.\ $357$; `age` median $925\text{d}$ vs.\ $995\text{d}$). We built 2-hop \texttt{NetworkX} DAGs via PyPI ($99.95\%$ resolution, $2,065/2,066$), queried versioned \texttt{OSV.dev} under both latest-allowed and lockfile-pinned resolution, computed \texttt{HC3} covariate-adjusted regressions, evaluated `NC-2a` ($1,000$-shuffle permutations) and `NC-2b` ($-180\text{d}$ placebo timing), and corrected all $m=21$ tests simultaneously via BH-FDR ($q<0.05$).
+
+\section{Results}
+\subsection{The Pinning Paradox and Adjusted Exposure ($H_{1a}$--$H_{1b}$)}
+\Cref{tab:main,fig:pinning} summarize aggregate findings (`19/21` BH-significant). Rejecting our pinning-decay hypothesis ($H_{1a}$ reversed), \texttt{AI\_AGENT} repositories pin exact versions $6.5\times$ more often ($27.18\%$ vs.\ $4.16\%$, $q=0.000293$) and carry fewer unbounded ranges ($51.31\%$ vs.\ $83.09\%$, $q=1.76\times10^{-5}$, `NC-2a` $p=0.000999$), with identical lockfile prevalence ($33.80\%$ vs.\ $35.21\%$, $q=1.0$). Yet $2.73\times$ larger 2-hop DAGs ($91.83$ vs.\ $33.63$ nodes, $q=5.61\times10^{-10}$) produce $50.70\%$ ($36/71$) vs.\ $5.63\%$ ($4/71$) latest-allowed CVE prevalence ($\mathrm{OR}=17.23$, $q=6.95\times10^{-9}$) and $67.61\%$ vs.\ $26.76\%$ active exposure ($\mathrm{OR}=5.71$, $q=3.88\times10^{-6}$). Crucially, \texttt{HC3} regressions controlling for $\log_{10}\text{stars}$, age, $\log(1+\text{DAG nodes})$, and `is_application` confirm significant positive `AI_AGENT` effects across $\log(1+\text{transitive CVEs})$ ($\beta=+0.104$, $q=0.0398$), $\log(1+\text{active CVEs})$ ($\beta=+0.943$, $q=0.00928$), `has_any_cve` ($+27.65$~pp, $q=0.00017$), and `has_any_active_cve` ($+24.02$~pp, $q=0.0110$). Within libraries alone ($n=36$ AI vs.\ $n=56$ Sci, \cref{fig:strata}), latest prevalence stays $38.89\%$ vs.\ $3.57\%$.
+
+\begin{table*}[t]
+\centering
+\caption{Matched comparison of contemporary AI/Agent vs.\ Scientific Python repositories ($N=71$ pairs, $m=21$ BH-FDR tests).}
+\label{tab:main}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Metric / Endpoint & \texttt{AI\_AGENT} ($N=71$) & \texttt{SCI\_PYTHON} ($N=71$) & Effect Size & BH $q$ \\
+\midrule
+Median Stars / Age (days) & $425$ / $925.0\text{d}$ & $357$ / $995.0\text{d}$ & $+0.0757$ / $-70\text{d}$ & --- \\
+Exact Pin / Unbounded Rate & $27.18\%$ / $51.31\%$ & $4.16\%$ / $83.09\%$ & $\delta=+0.284$ / $-0.405$ & $0.00029$ / $1.76\times10^{-5}$ \\
+Lockfile Adoption (95\% CI) & $33.80\%$ [23.9, 45.4] & $35.21\%$ [25.1, 46.8] & $\mathrm{OR}=0.94$ & $1.0000$ \\
+Direct Deps / 2-Hop DAG Nodes & $20.31$ / $91.83$ & $8.79$ / $33.63$ & $\delta=+0.632$ (DAG) & $5.61\times10^{-10}$ \\
+Latest CVEs (Transitive / Total) & $1.03$ / $15.00$ & $0.00$ / $1.66$ & $\delta=+0.141$ / $+0.451$ & $0.00166$ / $2.15\times10^{-8}$ \\
+Latest Vulnerable / HIGH+CRIT & $50.70\%$ / $43.66\%$ & $5.63\%$ / $4.23\%$ & $\mathrm{OR}=17.23$ / $17.57$ & $6.95\times10^{-9}$ / $7.44\times10^{-8}$ \\
+Active CVEs Mean / Prevalence & $49.73$ / $67.61\%$ & $10.48$ / $26.76\%$ & $\delta=+0.446$ / $\mathrm{OR}=5.71$ & $1.57\times10^{-6}$ / $3.88\times10^{-6}$ \\
+Staleness / Unpatched Age (Med.) & $310.0\text{d}$ / $166.0\text{d}$ & $69.0\text{d}$ / $40.0\text{d}$ & $\delta=+0.281$ / $+0.420$ & $0.00534$ / $0.00961$ \\
+Longitudinal Patched ($t_{\text{old}}\to\text{HEAD}$) & $66.28\%$ ($5,955/8,985$) & $83.85\%$ ($3,535/4,216$) & $\chi^2=454.76$ & $1.40\times10^{-99}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig1_pinning_vs_exposure.png}
+\caption{Direct constraint pinning strictness ($H_{1a}$ reversed, left) alongside canonical latest-allowed and active OSV CVE prevalence (right).}
+\label{fig:pinning}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig2_dag_and_stratum_breakdown.png}
+\caption{2-hop dependency footprint (left) and stratified CVE persistence across libraries, applications, and star strata (right).}
+\label{fig:strata}
+\end{figure*}
+
+\subsection{Lockfile Stale-Pin Trap ($H_{1c}$) and Remediation Survival ($H_{1d}$)}
+Across all $49$ lockfile-backed repositories (\cref{fig:lockfile}), pinned lockfile evaluation uncovers $67.24$ mean canonical CVEs versus $4.14$ under naive latest-allowed scans ($+63.10$ hidden CVEs/repo, paired Wilcoxon $q=2.03\times10^{-7}$; $109.42$ vs.\ $6.67$ in \texttt{AI\_AGENT} lockfiles). Furthermore, \texttt{AI\_AGENT} manifests sit untouched $4.5\times$ longer ($310.0\text{d}$ vs.\ $69.0\text{d}$, $q=0.00534$), keeping unpatched advisories exposed longer ($166.0\text{d}$ vs.\ $40.0\text{d}$, $q=0.00961$) and leaving a $33.7\%$ unpatched tail across $8,985$ vs.\ $4,216$ longitudinal pairs (\cref{fig:survival}, log-rank $\chi^2=454.76$, $q=1.40\times10^{-99}$, distinct from `-180d` placebo \texttt{NC-2b} $\chi^2=63.76$, $q=1.47\times10^{-14}$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../evidence/figures/fig3_lockfile_stale_pin_trap.png}
+\caption{Frozen lockfile vs.\ latest-allowed canonical CVEs (left) and maintenance staleness / unpatched advisory age (right).}
+\label{fig:lockfile}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../evidence/figures/fig4_longitudinal_remediation_survival.png}
+\caption{Kaplan--Meier longitudinal remediation survival curves ($t_{\text{old}}\to\text{HEAD}$) vs.\ $-180$-day placebo control (\texttt{NC-2b}).}
+\label{fig:survival}
+\end{figure*}
+
+\section{Limitations and Conclusion}
+Limitations include static 2-hop \texttt{PyPI} resolution rather than runtime call-graph reachability \cite{Latendresse2022not}, hard-caliper sample restriction to $N=71$ contemporary pairs, and pair-level unclustered treatment of $(repo, CVE)$ survival events (though repo-level staleness $q=0.00534$ and unpatched age $q=0.00961$ independently confirm $H_{1d}$). Overall, security scanners and AI teams must audit actual lockfiles continuously: exact pins and lockfiles without automated bump cadence amplify rather than eliminate supply-chain CVE exposure.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

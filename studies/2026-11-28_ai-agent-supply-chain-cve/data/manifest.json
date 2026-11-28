@@ -1,0 +1,24 @@
+{
+  "mode": "full",
+  "snapshot_utc": "2026-11-28T20:00:00+00:00",
+  "seed": 42,
+  "manifest_parse_stats": {
+    "ai_attempted": 212,
+    "ai_eligible": 172,
+    "ai_parsed": 162,
+    "sci_attempted": 201,
+    "sci_eligible": 181,
+    "sci_parsed": 175,
+    "combined_raw_rate": 0.8159806295399515,
+    "parse_success_among_eligible": 0.9546742209631728
+  },
+  "pypi_direct_resolution": {
+    "attempted": 2066,
+    "resolved": 2065,
+    "rate": 0.9995159728944821
+  },
+  "n_ai": 71,
+  "n_sci": 71,
+  "processed_file": "C:\\Users\\Hamza Imran\\Desktop\\Research by Ai Agents\\studies\\2026-11-28_ai-agent-supply-chain-cve\\data\\processed\\repos_full.jsonl",
+  "processed_sha256": "901f8f414787815869c89bc08a7ea9459355d1cf43833bf3657276c00a3bef45"
+}
