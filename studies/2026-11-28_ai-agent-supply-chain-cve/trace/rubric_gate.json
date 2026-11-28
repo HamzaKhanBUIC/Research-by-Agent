@@ -1,0 +1,25 @@
+{
+  "title": "Transitive Vulnerability Exposure, Pinning Decay, and OSV Remediation Lag in AI/Agent vs. Scientific Python Repositories",
+  "domain": "Software Engineering & Cybersecurity",
+  "popularity_tier": "high",
+  "raw_weighted_score": 87.25,
+  "final_score": 87.25,
+  "verdict": "APPROVE_PRIORITY",
+  "failed_kill_gates": [],
+  "kill_gates": {
+    "KG-1": true,
+    "KG-2": true,
+    "KG-3": true,
+    "KG-4": true,
+    "KG-5": true,
+    "KG-6": true
+  },
+  "axes_0_to_10": {
+    "future_scope": 8.5,
+    "impact": 9.0,
+    "gap_validity": 8.5,
+    "tractability": 8.5,
+    "falsifiability": 9.0,
+    "profile_leverage": 9.0
+  }
+}
